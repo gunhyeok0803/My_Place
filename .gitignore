@@ -1,5 +1,7 @@
 # 비밀번호 (보드용)
 esp32/secrets.py
+esp32/backup/
+__pycache__/
 
 # 로컬 전용
 proposal/
