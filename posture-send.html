@@ -86,9 +86,9 @@
   </section>
 
   <section class="card">
-    <h2>④ 보드 없이 시험 · LED — 트윈이 보낸 /object 를 색으로 보여 줍니다</h2>
+    <h2>④ 보드 없이 시험 · LED — 트윈이 보낸 /posture 를 색으로 보여 줍니다</h2>
     <div class="ledrow"><span class="led" id="led"></span><span id="ledText">받은 값 없음</span></div>
-    <p class="small">보드 없이 확인하는 용도입니다. 트윈에서 의자를 클릭하면 ESP32 내장 LED와 같은 색으로 바뀝니다.</p>
+    <p class="small">트윈에서 자세 버튼을 누르거나 의자를 클릭하면, ESP32 LED처럼 그 자세 색으로 바뀝니다. 자리 비움은 꺼집니다.</p>
   </section>
 </main>
 <script>
@@ -150,13 +150,18 @@ $('imuZeroBtn').addEventListener('click', () => {
   imuSliders.forEach((s, i) => { s.value = 0; imuShown[i].textContent = '0°'; });
   sendImu();
 });
-/* 보드 없이 시험: 트윈이 보낸 {"yaw":0~359}를 ESP32처럼 받아 색상환 색으로 (0° 빨강 · 120° 초록 · 240° 파랑) */
+/* 보드 없이 시험: 트윈이 보낸 {"posture":"good"|"cross"|"lean"|"perch"|"empty"}를 ESP32처럼 받아 그 자세 색으로 */
+const POSTURE_LED = {
+  good: ['바른 자세', '#30D158'], cross: ['다리 꼬기', '#FF9F0A'], lean: ['숙임', '#FF453A'],
+  perch: ['걸터앉기', '#BF5AF2'], empty: ['자리 비움 · LED 끔', '#2C2C30'],
+};
 function showLed(raw) {
   try {
-    const y = JSON.parse(raw).yaw;
-    if (!Number.isInteger(y) || y < 0 || y >= 360) return;
-    $('led').style.background = `hsl(${y}, 100%, 50%)`;
-    $('ledText').textContent = `yaw ${y}° → 색상환 ${y}°`;
+    const p = JSON.parse(raw).posture;
+    if (typeof p !== 'string' || !Object.hasOwn(POSTURE_LED, p)) return;
+    const [name, color] = POSTURE_LED[p];
+    $('led').style.background = color;
+    $('ledText').textContent = `${p} → ${name}`;
   } catch { /* 형식이 다르면 무시 */ }
 }
 
@@ -183,9 +188,9 @@ $('connect').addEventListener('click', () => {
   c.on('connect', () => {
     if (client !== c) return;
     setConn(`연결됨 ✔ (${b.label})`, true);
-    c.subscribe(base + '/object', { qos: 0 });   // ④ LED 흉내용
+    c.subscribe(base + '/posture', { qos: 0 });   // ④ LED 시험용
   });
-  c.on('message', (t, payload) => { if (client === c && t === base + '/object') showLed(payload.toString()); });
+  c.on('message', (t, payload) => { if (client === c && t === base + '/posture') showLed(payload.toString()); });
   c.on('reconnect', () => { if (client === c) setConn('재연결 중…', false); });
   c.on('error', e => {
     if (client !== c) return;

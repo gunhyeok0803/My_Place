@@ -1,8 +1,8 @@
 """PC에서 실행하는 계산 테스트. 보드 · secrets.py · 네트워크에 접근하지 않는다."""
-import colorsys
 import importlib.util
 import math
 from pathlib import Path
+import re
 import sys
 import types
 import unittest
@@ -75,12 +75,14 @@ class ImuLedTests(unittest.TestCase):
         angles = self.m.update_angles(angles, (0, 0, 1), (0, 0, 20), 1.0)
         self.assertAlmostEqual(angles[2], -170, places=6)
 
-    def test_hue_matches_css_hsl(self):
-        for hue in (0, 45, 120, 200, 240, 315, 359):
-            r, g, b = colorsys.hsv_to_rgb(hue / 360, 1, 1)
-            expected = tuple(int(v * 255 + 0.5) for v in (r, g, b))
-            self.assertEqual(self.m.hue_to_rgb(hue, brightness=1), expected, hue)
-        self.assertEqual(self.m.hue_to_rgb(0), (26, 0, 0))   # 기본 밝기 0.1
+    def test_posture_colors(self):
+        self.assertEqual(self.m.posture_to_rgb("lean", brightness=1), (255, 0, 0))
+        self.assertEqual(self.m.posture_to_rgb("good"), (0, 26, 0))      # 기본 밝기 0.1
+        self.assertEqual(self.m.posture_to_rgb("empty"), (0, 0, 0))      # 자리 비움은 끔
+
+    def test_twin_sends_the_same_posture_keys(self):
+        html = (SOURCE.parents[1] / "posture-twin.html").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"key: '(\w+)'", html)), set(self.m.POSTURE_COLORS))
 
     def test_client_uses_cloud_tls_and_board_account(self):
         callback = lambda topic, msg: None
@@ -93,15 +95,15 @@ class ImuLedTests(unittest.TestCase):
 
     def test_topics(self):
         self.assertEqual(self.m.IMU_TOPIC, b"khu/pcomp/seogh/imu")
-        self.assertEqual(self.m.OBJECT_TOPIC, b"khu/pcomp/seogh/object")
+        self.assertEqual(self.m.POSTURE_TOPIC, b"khu/pcomp/seogh/posture")
 
     def test_publish_rate_stays_under_serverless_limit(self):
         self.assertGreaterEqual(self.m.PUBLISH_MS, 100)    # 클라이언트당 초당 10개 상한
 
-    def test_parse_yaw(self):
-        self.assertEqual(self.m.parse_yaw(b'{"yaw": 135, "t": 1}'), 135)
-        for bad in (b'{"yaw": 360}', b'{"yaw": -1}', b'{"yaw": 1.5}', b'{"x": 1}', b'not json', b'[1]'):
-            self.assertIsNone(self.m.parse_yaw(bad), bad)
+    def test_parse_posture(self):
+        self.assertEqual(self.m.parse_posture(b'{"posture": "cross", "t": 1}'), "cross")
+        for bad in (b'{"posture": "sleep"}', b'{"posture": ["lean"]}', b'{"yaw": 90}', b'not json', b'[1]', b'null'):
+            self.assertIsNone(self.m.parse_posture(bad), bad)
 
 
 if __name__ == "__main__":

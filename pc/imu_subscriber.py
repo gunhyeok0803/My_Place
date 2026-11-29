@@ -1,5 +1,5 @@
 """11/24 실습 ①: ESP32(발행) -> 공개 EMQX 브로커 -> PC(구독).
-khu/pcomp/{id}/imu (ESP32 기울기)와 /object (트윈의 의자 회전)를 받아 터미널에 출력한다.
+khu/pcomp/{id}/imu (ESP32 기울기)와 /posture (트윈에서 고른 자세)를 받아 터미널에 출력한다.
 
 실행:  python pc/imu_subscriber.py            (ID 기본값 seogh)
        python pc/imu_subscriber.py --id seogh --every 1   (/imu를 모두 출력)
@@ -17,7 +17,7 @@ PORT = 1883
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ESP32 IMU · 트윈 회전 MQTT 구독기")
+    parser = argparse.ArgumentParser(description="ESP32 IMU · 트윈 자세 MQTT 구독기")
     parser.add_argument("--id", default="seogh", help="웹 · ESP32와 같은 연결 ID")
     parser.add_argument("--every", type=int, default=5, help="/imu는 N개에 하나만 출력 (0.05초마다 와서 많다)")
     args = parser.parse_args()
@@ -25,7 +25,7 @@ def main():
         parser.error("ID는 영문 · 숫자 · - · _ 로 1~12자")
 
     base = f"khu/pcomp/{args.id}"
-    topics = [base + "/imu", base + "/object"]
+    topics = [base + "/imu", base + "/posture"]
     counts = {t: 0 for t in topics}
 
     def on_connect(client, userdata, flags, reason_code, properties):

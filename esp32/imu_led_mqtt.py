@@ -1,4 +1,4 @@
-# MPU6050 기울기를 트윈으로 보내고, 트윈에서 받은 의자 각도로 LED 색을 바꾼다
+# MPU6050 기울기를 트윈으로 보내고, 트윈에서 고른 자세 색으로 LED를 켠다
 
 import json
 import math
@@ -18,13 +18,21 @@ from umqtt.simple import MQTTClient
 BROKER = "d67192c0.ala.asia-southeast1.emqxsl.com"
 PORT = 8883
 IMU_TOPIC = b"khu/pcomp/seogh/imu"
-OBJECT_TOPIC = b"khu/pcomp/seogh/object"
+POSTURE_TOPIC = b"khu/pcomp/seogh/posture"
 
 SAMPLE_MS = 10      # 센서 읽는 간격 (100Hz)
 PUBLISH_MS = 200    # 보내는 간격. EMQX Serverless는 초당 10개까지 받는다
 ALPHA = 0.98        # 상보 필터에서 자이로 비중
 LED_PIN = 48
 LED_BRIGHTNESS = 0.1
+# 자세 -> LED 색. 트윈 범례와 같은 뜻이고, LED는 초록이 강하게 보여서 주황은 초록을 줄였다
+POSTURE_COLORS = {
+    "good": (0, 255, 0),      # 바른 자세: 초록
+    "cross": (255, 64, 0),    # 다리 꼬기: 주황
+    "lean": (255, 0, 0),      # 숙임: 빨강
+    "perch": (160, 0, 255),   # 걸터앉기: 보라
+    "empty": (0, 0, 0),       # 자리 비움: 끔
+}
 
 
 class MPU6050:
@@ -78,21 +86,16 @@ def calibrate_gyro(imu, samples=200):
     return sx / samples, sy / samples, sz / samples
 
 
-def hue_to_rgb(hue, brightness=LED_BRIGHTNESS):
-    """색상환 각도 -> RGB. 0° 빨강, 120° 초록, 240° 파랑"""
-    hue %= 360
-    x = 1 - abs((hue / 60) % 2 - 1)
-    r, g, b = ((1, x, 0), (x, 1, 0), (0, 1, x), (0, x, 1), (x, 0, 1), (1, 0, x))[int(hue // 60)]
-    scale = 255 * brightness
-    return int(r * scale + 0.5), int(g * scale + 0.5), int(b * scale + 0.5)
+def posture_to_rgb(posture, brightness=LED_BRIGHTNESS):
+    return tuple(int(v * brightness + 0.5) for v in POSTURE_COLORS[posture])
 
 
-def parse_yaw(msg):
+def parse_posture(msg):
     try:
-        yaw = json.loads(msg)["yaw"]
+        posture = json.loads(msg)["posture"]
     except (ValueError, KeyError, TypeError):
         return None
-    return yaw if isinstance(yaw, int) and 0 <= yaw < 360 else None
+    return posture if isinstance(posture, str) and posture in POSTURE_COLORS else None
 
 
 def connect_wifi():
@@ -129,11 +132,11 @@ def main():
     led = NeoPixel(Pin(LED_PIN, Pin.OUT), 1)
 
     def on_message(topic, msg):
-        yaw = parse_yaw(msg)
-        if yaw is not None:
-            led[0] = hue_to_rgb(yaw)
+        posture = parse_posture(msg)
+        if posture is not None:
+            led[0] = posture_to_rgb(posture)
             led.write()
-            print("yaw", yaw, "-> LED", led[0])
+            print("posture", posture, "-> LED", led[0])
 
     imu = MPU6050(I2C(0, sda=Pin(9), scl=Pin(8), freq=100000))
     print("Keep still: gyro calibration (2 s)")
@@ -148,7 +151,7 @@ def main():
 
     client = make_client(on_message)
     client.connect()
-    client.subscribe(OBJECT_TOPIC)   # 트윈이 남겨 둔(retain) 마지막 각도가 바로 들어온다
+    client.subscribe(POSTURE_TOPIC)   # 트윈이 남겨 둔(retain) 마지막 자세가 바로 들어온다
     print("MQTT connected")
 
     angles = accel_angles(*imu.read()[:3]) + (0.0,)   # 처음 기울기는 가속도로, yaw는 0에서 시작

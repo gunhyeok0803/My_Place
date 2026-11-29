@@ -47,8 +47,9 @@
   .stack { height: 18px; border-radius: 9px; background: #2C2C30; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8E8E93; }
   .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--mute); }
   .chips i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #3A3A40; background: hsl(0, 100%, 50%); flex: none; }
-  .yaw { font-size: 24px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; flex: 1; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #3A3A40; background: #2C2C30; flex: none; }
+  .pname { font-size: 22px; font-weight: 800; flex: 1; }
+  .conn .btns.wrap { flex-wrap: wrap; }
   @media (max-width: 960px) {
     body { grid-template-rows: auto 1fr; }
     .top { flex-wrap: wrap; padding: 10px 16px; }
@@ -89,16 +90,16 @@
         <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 숙임 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
       </div>
       <div class="card conn">
-        <h2>11/24 실습 ② IMU 기울기 · 구독 /imu</h2>
+        <h2>13주차 과제 ① IMU 기울기 · 구독 /imu</h2>
         <div class="sub" id="imuVals">ESP32 IMU 값을 기다리는 중</div>
         <div class="btns"><button id="imuZero">영점 잡기</button><button id="imuReset">영점 해제</button></div>
       </div>
       <div class="card conn">
-        <h2>11/24 실습 ③ 의자 회전 · 발행 /object → ESP32 LED</h2>
-        <div class="row"><span class="yaw" id="yawVal">0°</span><span class="swatch" id="ledSwatch" title="ESP32 LED가 낼 색"></span></div>
-        <div class="btns"><button id="turnLeft">↺ 45°</button><button id="turnRight">↻ 45°</button><button id="turnZero">0°</button></div>
-        <div class="sub">화면의 의자를 클릭해도 45°씩 돕니다. 오른쪽 원이 LED가 낼 색입니다.</div>
-        <div class="sub" id="objState">연결 전 · 발행하지 않음</div>
+        <h2>13주차 과제 ② 자세 표시등 · 발행 /posture → ESP32 LED</h2>
+        <div class="row"><span class="pname" id="postureName">고르기 전</span><span class="swatch" id="ledSwatch" title="ESP32 LED가 낼 색"></span></div>
+        <div class="btns wrap" id="postureBtns"></div>
+        <div class="sub">판정(칸 ③)을 만들기 전이라 자세를 손으로 고릅니다. 화면의 의자를 클릭하면 다음 자세로 넘어가고, 오른쪽 원이 LED 색입니다.</div>
+        <div class="sub" id="postureState">연결 전 · 발행하지 않음</div>
       </div>
       <div class="card">
         <h2>나쁜 자세 지속 시간</h2>
@@ -193,7 +194,7 @@ function updateDiscColors(values) {
   });
 }
 window.sensorDiscs = sensorDiscs;
-// chair = 의자 자리 + 책상 방향 + 클릭 회전(③) → tilt = IMU 기울기(②), 방석 가운데가 회전 중심 → body = 모델 + 센서 원판
+// chair = 의자 자리 + 책상 방향 → tilt = IMU 기울기(과제 ①), 방석 가운데가 회전 중심 → body = 모델 + 센서 원판
 const chair = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group();
 chair.add(tilt); tilt.add(body);
 const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
@@ -218,7 +219,7 @@ const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
   });
   tilt.position.copy(c); body.position.copy(c).negate(); // 기울기 중심을 방석 가운데로 (모양은 제자리)
   chair.position.copy(CHAIR_POS);
-  applyChairYaw();
+  chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW);
   scene.add(chair);
   if (seat) updateDiscColors(seat);  // 모델보다 MQTT 값이 먼저 도착한 경우도 반영한다.
 });
@@ -277,28 +278,32 @@ function setImu(m) {
 $('imuZero').onclick = () => { imuZero.copy(imuRaw); imuTarget.identity(); };
 $('imuReset').onclick = () => { imuZero.identity(); imuTarget.copy(imuRaw); };
 
-// 의자를 돌리면 /object로 각도를 보내고, ESP32가 그 각도로 LED 색을 정한다
-const CLICK_STEP = 45;
-let chairYaw = 0;           // 0~359
-let objectSynced = false;   // 접속 직후 브로커에 남아 있던 각도를 한 번만 반영
-function applyChairYaw() {
-  chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW + chairYaw);
-  $('yawVal').textContent = chairYaw + '°';
-  $('ledSwatch').style.background = `hsl(${chairYaw}, 100%, 50%)`;   // ESP32 LED와 같은 색
+// 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
+const POSTURES = [   // 색은 "오늘의 자세 시간" 범례와 같다
+  { key: 'good', name: '바른 자세', color: '#30D158' },
+  { key: 'cross', name: '다리 꼬기', color: '#FF9F0A' },
+  { key: 'lean', name: '숙임', color: '#FF453A' },
+  { key: 'perch', name: '걸터앉기', color: '#BF5AF2' },
+  { key: 'empty', name: '자리 비움', color: '#2C2C30' },   // LED 끔
+];
+const postureBtns = $('postureBtns');
+postureBtns.innerHTML = POSTURES.map(p => `<button>${p.name}</button>`).join('');
+let postureIdx = -1;          // -1 = 아직 고르지 않음
+let postureSynced = false;    // 접속 직후 브로커에 남아 있던 자세를 한 번만 반영
+function showPosture() {
+  const p = POSTURES[postureIdx];
+  $('postureName').textContent = p.name;
+  $('ledSwatch').style.background = p.color;
+  [...postureBtns.children].forEach((b, i) => { b.style.borderColor = i === postureIdx ? p.color : ''; });
 }
-function publishObject() {
-  const msg = JSON.stringify({ yaw: chairYaw, t: Date.now() });
-  if (!client?.connected) { $('objState').textContent = '연결 안 됨 · 발행하지 않음'; return; }
-  client.publish(topics.object, msg, { qos: 0, retain: true });   // retain: 나중에 켠 ESP32도 마지막 값을 받는다
-  $('objState').textContent = '발행 ' + msg;
+function publishPosture() {
+  const msg = JSON.stringify({ posture: POSTURES[postureIdx].key, t: Date.now() });
+  if (!client?.connected) { $('postureState').textContent = '연결 안 됨 · 발행하지 않음'; return; }
+  client.publish(topics.posture, msg, { qos: 0, retain: true });   // retain: 나중에 켠 ESP32도 마지막 자세를 받는다
+  $('postureState').textContent = '발행 ' + msg;
 }
-function turnChair(step) {
-  chairYaw = step === null ? 0 : ((chairYaw + step) % 360 + 360) % 360;
-  applyChairYaw(); publishObject();
-}
-$('turnLeft').onclick = () => turnChair(-CLICK_STEP);
-$('turnRight').onclick = () => turnChair(CLICK_STEP);
-$('turnZero').onclick = () => turnChair(null);
+function setPosture(i) { postureIdx = i; showPosture(); publishPosture(); }
+postureBtns.onclick = e => { const i = [...postureBtns.children].indexOf(e.target); if (i >= 0) setPosture(i); };
 const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
@@ -309,7 +314,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const r = renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(pointer, camera);
-  if (ray.intersectObject(chair, true).length) turnChair(CLICK_STEP);
+  if (ray.intersectObject(chair, true).length) setPosture((postureIdx + 1) % POSTURES.length);   // 의자 클릭 = 다음 자세
 });
 
 function setConn(text, live) {
@@ -336,8 +341,8 @@ function connect() {
   disconnect(false);
   try { localStorage.setItem('khu_week06_id', id); } catch { /* 편의 기능 */ }
   const base = `khu/pcomp/${id}`;
-  topics = { sensor: base + '/sensor', imu: base + '/imu', object: base + '/object' };
-  objectSynced = false;
+  topics = { sensor: base + '/sensor', imu: base + '/imu', posture: base + '/posture' };
+  postureSynced = false;
   brokerUI.lock(true); $('idInput').disabled = true; $('connect').disabled = true; $('disconnect').disabled = false;
   setConn(`연결 중… (${b.label})`, false);
   const c = client = mqtt.connect(b.url, {
@@ -346,8 +351,8 @@ function connect() {
   });
   c.on('connect', () => c.subscribe(Object.values(topics), { qos: 0 }, err => {
     if (client !== c) return;
-    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${base}/sensor · /imu · /object`, !err);
-    if (!err) $('objState').textContent = '연결됨 · 의자를 클릭하면 발행';
+    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${base}/sensor · /imu · /posture`, !err);
+    if (!err) $('postureState').textContent = '연결됨 · 자세 버튼이나 의자를 누르면 발행';
   }));
   c.on('message', (t, payload) => {   // 토픽별로 나눠 처리
     if (client !== c) return;
@@ -360,11 +365,11 @@ function connect() {
     } else if (t === topics.imu) {
       const m = parseImu(raw);
       if (m) setImu(m);
-    } else if (t === topics.object && !objectSynced) {
-      objectSynced = true;
+    } else if (t === topics.posture && !postureSynced) {
+      postureSynced = true;
       try {
-        const y = JSON.parse(raw).yaw;
-        if (Number.isInteger(y) && y >= 0 && y < 360) { chairYaw = y; applyChairYaw(); }
+        const i = POSTURES.findIndex(p => p.key === JSON.parse(raw).posture);
+        if (i >= 0) { postureIdx = i; showPosture(); }
       } catch { /* 형식이 다르면 무시 */ }
     }
   });
