@@ -29,6 +29,12 @@
   .seat .n { width: 26px; height: 26px; border-radius: 50%; background: var(--sensor); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
   .seat input { width: 100%; accent-color: var(--blue); }
   .seat .v { text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .imu { display: grid; grid-template-columns: 28px 96px 1fr 56px; align-items: center; gap: 10px; margin: 10px 0; }
+  .imu .n { width: 26px; height: 26px; border-radius: 50%; background: #5E5CE6; color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .imu input { width: 100%; accent-color: #5E5CE6; }
+  .imu .v { text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .ledrow { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .led { width: 34px; height: 34px; border-radius: 50%; background: #2C2C30; border: 2px solid #3A3A40; flex: none; }
   .small { font-size: 12px; color: var(--mute); line-height: 1.6; margin-top: 8px; }
   pre { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #141416; font: 12px/1.5 ui-monospace, Consolas, monospace; color: #9fe8b4; white-space: pre-wrap; word-break: break-all; }
 </style>
@@ -69,6 +75,21 @@
     <div class="state">토픽 <span id="topic">—</span> · 보낸 메시지 <span id="count">0</span></div>
     <pre id="payload">아직 보낸 값이 없습니다.</pre>
   </section>
+
+  <section class="card">
+    <h2>③ 가짜 IMU — ESP32 대신 /imu 로 보냅니다 (11/24 실습 ②)</h2>
+    <div class="imu"><span class="n">R</span><span>롤</span><input type="range" min="-90" max="90" value="0"><span class="v">0°</span></div>
+    <div class="imu"><span class="n">P</span><span>피치</span><input type="range" min="-90" max="90" value="0"><span class="v">0°</span></div>
+    <div class="imu"><span class="n">Y</span><span>요</span><input type="range" min="-180" max="180" value="0"><span class="v">0°</span></div>
+    <div class="btns"><button id="imuZeroBtn">모두 0°</button></div>
+    <pre id="imuPayload">아직 보낸 값이 없습니다.</pre>
+  </section>
+
+  <section class="card">
+    <h2>④ ESP32 LED 흉내 — 트윈이 보낸 /object 를 받아 색으로 (11/24 실습 ③)</h2>
+    <div class="ledrow"><span class="led" id="led"></span><span id="ledText">받은 값 없음</span></div>
+    <p class="small">보드 없이 확인하는 용도입니다. 트윈에서 의자를 클릭하면 ESP32 내장 LED와 같은 색으로 바뀝니다.</p>
+  </section>
 </main>
 <script>
 /* 센서를 연결하기 전, ESP32-S3 대신 같은 형식 {"seat":[①,②,③,④],"t":밀리초}를 khu/pcomp/{id}/sensor 로 보낸다. */
@@ -76,7 +97,7 @@ const $ = id => document.getElementById(id);
 const brokerUI = KhuBroker.mount($('broker'));
 const sliders = [...document.querySelectorAll('.seat input')];
 const shown = [...document.querySelectorAll('.seat .v')];
-let client = null, topic = '', sent = 0, timer = null, lastSend = 0;
+let client = null, topic = '', base = '', sent = 0, timer = null, lastSend = 0;
 const validId = id => /^[A-Za-z0-9_-]{1,12}$/.test(id);
 const savedId = () => { try { return localStorage.getItem('khu_week06_id'); } catch { return null; } };
 $('idInput').value = new URLSearchParams(location.search).get('id') || savedId() || 'seogh';
@@ -106,6 +127,39 @@ $('stream').addEventListener('change', e => {
   clearInterval(streamTimer); streamTimer = e.target.checked ? setInterval(send, 200) : null;
 });
 
+/* 11/24 실습 ②: ESP32 IMU 대신 {"r":롤,"p":피치,"y":요 (도),"t"}를 khu/pcomp/{id}/imu 로 (0.2초에 한 번까지) */
+const IMU_SEND_MS = 200;   // 보드의 PUBLISH_MS와 같게. EMQX Serverless는 클라이언트당 초당 10개가 상한이고,
+                           // 이 페이지는 연결 하나라 "0.2초마다 계속 보내기"(초당 5개)와 함께 켜면 합쳐서 10개가 된다
+const imuSliders = [...document.querySelectorAll('.imu input')];
+const imuShown = [...document.querySelectorAll('.imu .v')];
+let imuTimer = null, imuLast = 0;
+function sendImu() {
+  imuLast = Date.now();
+  const [r, p, y] = imuSliders.map(s => +s.value);
+  const msg = JSON.stringify({ r, p, y, t: Date.now() });
+  if (!client || !client.connected) { $('imuPayload').textContent = msg + '   (연결되지 않아 보내지 않음)'; return; }
+  client.publish(base + '/imu', msg, { qos: 0 });
+  $('imuPayload').textContent = msg;
+}
+function sendImuSoon() {
+  if (imuTimer) return;
+  imuTimer = setTimeout(() => { imuTimer = null; sendImu(); }, Math.max(0, IMU_SEND_MS - (Date.now() - imuLast)));
+}
+imuSliders.forEach((s, i) => s.addEventListener('input', () => { imuShown[i].textContent = s.value + '°'; sendImuSoon(); }));
+$('imuZeroBtn').addEventListener('click', () => {
+  imuSliders.forEach((s, i) => { s.value = 0; imuShown[i].textContent = '0°'; });
+  sendImu();
+});
+/* 11/24 실습 ③: 트윈이 보낸 {"yaw":0~359}를 ESP32처럼 받아 색상환 색으로 (0° 빨강 · 120° 초록 · 240° 파랑) */
+function showLed(raw) {
+  try {
+    const y = JSON.parse(raw).yaw;
+    if (!Number.isInteger(y) || y < 0 || y >= 360) return;
+    $('led').style.background = `hsl(${y}, 100%, 50%)`;
+    $('ledText').textContent = `yaw ${y}° → 색상환 ${y}°`;
+  } catch { /* 형식이 다르면 무시 */ }
+}
+
 function disconnect(notify = true) {
   const old = client; client = null;
   if (old) { old.removeAllListeners(); old.end(true); }
@@ -119,14 +173,19 @@ $('connect').addEventListener('click', () => {
   if (b.error) { setConn(b.error, false); return; }
   disconnect(false);
   try { localStorage.setItem('khu_week06_id', id); } catch { /* 편의 기능 */ }
-  topic = `khu/pcomp/${id}/sensor`; $('topic').textContent = topic;
+  base = `khu/pcomp/${id}`; topic = base + '/sensor'; $('topic').textContent = topic;
   brokerUI.lock(true); $('idInput').disabled = true; $('connect').disabled = true; $('disconnect').disabled = false;
   setConn(`연결 중… (${b.label})`, false);
   const c = client = mqtt.connect(b.url, {
     clientId: 'posture-send-' + Math.random().toString(16).slice(2, 10),
     reconnectPeriod: 2000, connectTimeout: 8000, clean: true, ...b.auth,
   });
-  c.on('connect', () => { if (client === c) setConn(`연결됨 ✔ (${b.label})`, true); });
+  c.on('connect', () => {
+    if (client !== c) return;
+    setConn(`연결됨 ✔ (${b.label})`, true);
+    c.subscribe(base + '/object', { qos: 0 });   // ④ LED 흉내용
+  });
+  c.on('message', (t, payload) => { if (client === c && t === base + '/object') showLed(payload.toString()); });
   c.on('reconnect', () => { if (client === c) setConn('재연결 중…', false); });
   c.on('error', e => {
     if (client !== c) return;

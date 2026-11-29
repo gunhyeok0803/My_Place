@@ -47,6 +47,8 @@
   .stack { height: 18px; border-radius: 9px; background: #2C2C30; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8E8E93; }
   .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--mute); }
   .chips i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #3A3A40; background: hsl(0, 100%, 50%); flex: none; }
+  .yaw { font-size: 24px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; flex: 1; }
   @media (max-width: 960px) {
     body { grid-template-rows: auto 1fr; }
     .top { flex-wrap: wrap; padding: 10px 16px; }
@@ -85,6 +87,18 @@
         <h2>지금 자세</h2>
         <div class="big" id="pose">센서 연결 전</div>
         <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 숙임 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
+      </div>
+      <div class="card conn">
+        <h2>11/24 실습 ② IMU 기울기 · 구독 /imu</h2>
+        <div class="sub" id="imuVals">ESP32 IMU 값을 기다리는 중</div>
+        <div class="btns"><button id="imuZero">영점 잡기</button><button id="imuReset">영점 해제</button></div>
+      </div>
+      <div class="card conn">
+        <h2>11/24 실습 ③ 의자 회전 · 발행 /object → ESP32 LED</h2>
+        <div class="row"><span class="yaw" id="yawVal">0°</span><span class="swatch" id="ledSwatch" title="ESP32 LED가 낼 색"></span></div>
+        <div class="btns"><button id="turnLeft">↺ 45°</button><button id="turnRight">↻ 45°</button><button id="turnZero">0°</button></div>
+        <div class="sub">화면의 의자를 클릭해도 45°씩 돕니다. 오른쪽 원이 LED가 낼 색입니다.</div>
+        <div class="sub" id="objState">연결 전 · 발행하지 않음</div>
       </div>
       <div class="card">
         <h2>나쁜 자세 지속 시간</h2>
@@ -179,10 +193,12 @@ function updateDiscColors(values) {
   });
 }
 window.sensorDiscs = sensorDiscs;
-const chair = new THREE.Group();
+// chair = 의자 자리 + 책상 방향 + 클릭 회전(③) → tilt = IMU 기울기(②), 방석 가운데가 회전 중심 → body = 모델 + 센서 원판
+const chair = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group();
+chair.add(tilt); tilt.add(body);
 const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
   const model = gltf.scene;
-  chair.add(model);
+  body.add(model);
   const box = new THREE.Box3().setFromObject(model);
   model.position.y -= box.min.y;                         // 바닥에 닿게
   chair.updateMatrixWorld(true);
@@ -194,14 +210,15 @@ const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
   for (const [fx, fz] of [[0.22, 0.22], [-0.22, 0.22], [0.2, -0.22], [-0.2, -0.22]]) {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 40), mat.clone());
     disc.position.set(c.x + w * fx, top, c.z + d * fz);
-    chair.add(disc); sensorDiscs.push(disc);
+    body.add(disc); sensorDiscs.push(disc);
   }
   model.traverse(o => {                                  // 센서를 가리는 등받이 부분만 반투명
     if (!o.isMesh || !GHOST_PARTS.some(p => o.name.startsWith(p))) return;
     o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = GHOST; o.material.depthWrite = false;
   });
+  tilt.position.copy(c); body.position.copy(c).negate(); // 기울기 중심을 방석 가운데로 (모양은 제자리)
   chair.position.copy(CHAIR_POS);
-  chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW);
+  applyChairYaw();
   scene.add(chair);
   if (seat) updateDiscColors(seat);  // 모델보다 MQTT 값이 먼저 도착한 경우도 반영한다.
 });
@@ -222,7 +239,7 @@ const brokerUI = KhuBroker.mount($('broker'));
 const valueTags = [...view.querySelectorAll('.val')];
 const bars = [...document.querySelectorAll('#seatCard .b > span')];
 const nums = [...document.querySelectorAll('#seatCard .v')];
-let client = null, seat = null, lastAt = 0, latency = null;
+let client = null, topics = {}, seat = null, lastAt = 0, latency = null;
 const validId = id => /^[A-Za-z0-9_-]{1,12}$/.test(id);
 const savedId = () => { try { return localStorage.getItem('khu_week06_id'); } catch { return null; } };
 $('idInput').value = new URLSearchParams(location.search).get('id') || savedId() || 'seogh';
@@ -237,6 +254,65 @@ function parseSeat(raw) {
     return { seat: d.seat.map(v => Math.max(0, Math.min(4095, Math.round(v)))), t: Number.isFinite(d.t) ? d.t : null };
   } catch { return null; }
 }
+// ── 11/24 실습 ②: ESP32 IMU → /imu {"r":롤,"p":피치,"y":요 (도),"t"} → 의자 기울기 (구독) ──
+const IMU_EASE = 0.25;                    // 한 프레임마다 목표 기울기로 다가가는 비율 (1이면 바로, 작을수록 부드럽고 느림)
+const IMU_SIGN = { r: 1, p: 1, y: 1 };    // 실물과 반대로 기울면 그 축만 -1
+const imuRaw = new THREE.Quaternion(), imuZero = new THREE.Quaternion(), imuTarget = new THREE.Quaternion();
+const imuEuler = new THREE.Euler();
+function parseImu(raw) {
+  if (raw.length > 256) return null;
+  try {
+    const d = JSON.parse(raw);
+    return [d?.r, d?.p, d?.y].every(Number.isFinite) ? { r: d.r, p: d.p, y: d.y } : null;
+  } catch { return null; }
+}
+function setImu(m) {
+  const rad = THREE.MathUtils.degToRad;
+  // 센서를 방석에 평평하게, 센서 X축이 의자 앞쪽을 보게 붙였다고 가정:
+  // 롤(센서 X) → 의자 앞뒤 축(z), 피치(센서 Y) → 좌우 축(x), 요(센서 Z) → 위 축(y). 순서 YXZ = 요 → 피치 → 롤
+  imuEuler.set(rad(m.p * IMU_SIGN.p), rad(m.y * IMU_SIGN.y), rad(m.r * IMU_SIGN.r), 'YXZ');
+  imuRaw.setFromEuler(imuEuler);
+  imuTarget.copy(imuZero).invert().multiply(imuRaw);   // 영점 자세를 기준으로 얼마나 돌았나
+  $('imuVals').textContent = `롤 ${m.r.toFixed(0)}° · 피치 ${m.p.toFixed(0)}° · 요 ${m.y.toFixed(0)}°`;
+}
+$('imuZero').onclick = () => { imuZero.copy(imuRaw); imuTarget.identity(); };
+$('imuReset').onclick = () => { imuZero.identity(); imuTarget.copy(imuRaw); };
+
+// ── 11/24 실습 ③: 의자 클릭 → 회전 → /object {"yaw":0~359,"t"} 발행 → ESP32 내장 LED 색 ──
+const CLICK_STEP = 45;      // 한 번에 도는 각도
+let chairYaw = 0;           // 클릭으로 돌린 각도. 책상 방향 172°는 빼고 보낸다
+let objectSynced = false;   // 연결 직후 브로커가 보관한(retain) 마지막 각도를 한 번만 받아 맞춘다
+function applyChairYaw() {
+  chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW + chairYaw);
+  $('yawVal').textContent = chairYaw + '°';
+  $('ledSwatch').style.background = `hsl(${chairYaw}, 100%, 50%)`;   // 색상환: 0° 빨강 · 120° 초록 · 240° 파랑 (ESP32와 같은 규칙)
+}
+function publishObject() {
+  const msg = JSON.stringify({ yaw: chairYaw, t: Date.now() });
+  if (!client?.connected) { $('objState').textContent = '연결 안 됨 · 발행하지 않음'; return; }
+  client.publish(topics.object, msg, { qos: 0, retain: true });       // retain: 나중에 켠 ESP32도 마지막 색을 바로 받는다
+  $('objState').textContent = '발행 ' + msg;
+}
+function turnChair(step) {
+  chairYaw = step === null ? 0 : ((chairYaw + step) % 360 + 360) % 360;
+  applyChairYaw(); publishObject();
+}
+$('turnLeft').onclick = () => turnChair(-CLICK_STEP);
+$('turnRight').onclick = () => turnChair(CLICK_STEP);
+$('turnZero').onclick = () => turnChair(null);
+const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  const moved = !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5;
+  downAt = null;
+  if (moved) return;                                     // 끌어서 시점을 돌린 것은 클릭이 아니다
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(pointer, camera);
+  if (ray.intersectObject(chair, true).length) turnChair(CLICK_STEP);
+});
+
 function setConn(text, live) {
   $('connState').textContent = text;
   $('sensorPill').innerHTML = `<i style="background:${live ? '#30D158' : '#6E6E73'}"></i>${live ? 'MQTT 연결됨' : '센서 연결 전'}`;
@@ -260,23 +336,38 @@ function connect() {
   if (b.error) { setConn(b.error, false); return; }
   disconnect(false);
   try { localStorage.setItem('khu_week06_id', id); } catch { /* 편의 기능 */ }
-  const topic = `khu/pcomp/${id}/sensor`;
+  const base = `khu/pcomp/${id}`;
+  topics = { sensor: base + '/sensor', imu: base + '/imu', object: base + '/object' };
+  objectSynced = false;
   brokerUI.lock(true); $('idInput').disabled = true; $('connect').disabled = true; $('disconnect').disabled = false;
   setConn(`연결 중… (${b.label})`, false);
   const c = client = mqtt.connect(b.url, {
     clientId: 'posture-twin-' + Math.random().toString(16).slice(2, 10),
     reconnectPeriod: 2000, connectTimeout: 8000, clean: true, ...b.auth,
   });
-  c.on('connect', () => c.subscribe(topic, { qos: 0 }, err => {
+  c.on('connect', () => c.subscribe(Object.values(topics), { qos: 0 }, err => {
     if (client !== c) return;
-    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${topic}`, !err);
+    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${base}/sensor · /imu · /object`, !err);
+    if (!err) $('objState').textContent = '연결됨 · 의자를 클릭하면 발행';
   }));
-  c.on('message', (t, payload) => {
-    if (client !== c || t !== topic) return;
-    const m = parseSeat(payload.toString());
-    if (!m) return;
-    seat = m.seat; lastAt = Date.now(); latency = m.t ? lastAt - m.t : null;
-    showSeat();
+  c.on('message', (t, payload) => {   // 토픽별로 나눠 처리
+    if (client !== c) return;
+    const raw = payload.toString();
+    if (t === topics.sensor) {
+      const m = parseSeat(raw);
+      if (!m) return;
+      seat = m.seat; lastAt = Date.now(); latency = m.t ? lastAt - m.t : null;
+      showSeat();
+    } else if (t === topics.imu) {
+      const m = parseImu(raw);
+      if (m) setImu(m);
+    } else if (t === topics.object && !objectSynced) {
+      objectSynced = true;
+      try {
+        const y = JSON.parse(raw).yaw;
+        if (Number.isInteger(y) && y >= 0 && y < 360) { chairYaw = y; applyChairYaw(); }
+      } catch { /* 형식이 다르면 무시 */ }
+    }
   });
   c.on('reconnect', () => { if (client === c) setConn('재연결 중…', false); });
   c.on('offline', () => { if (client === c) setConn('연결 끊김 · 자동 재연결 중', false); });
@@ -298,6 +389,7 @@ setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보�
 const tmp = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   orbit.update();
+  tilt.quaternion.slerp(imuTarget, IMU_EASE);   // 받은 기울기로 조금씩 다가가서 0.05초 간격 값도 부드럽게
   renderer.render(scene, camera);
   const { width, height } = view.getBoundingClientRect();
   badges.forEach((el, i) => {
