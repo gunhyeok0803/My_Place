@@ -115,11 +115,6 @@
         <div class="chips"><span><i style="background:#30D158"></i>바른 자세</span><span><i style="background:#FF9F0A"></i>다리 꼬기</span><span><i style="background:#FF453A"></i>숙임</span><span><i style="background:#BF5AF2"></i>걸터앉기</span></div>
       </div>
       <div class="card conn">
-        <h2>IMU 기울기 · 구독 /imu (11/24 실습)</h2>
-        <div class="sub" id="imuVals">ESP32 IMU 값을 기다리는 중</div>
-        <div class="btns"><button id="imuZero">영점 잡기</button><button id="imuReset">영점 해제</button></div>
-      </div>
-      <div class="card conn">
         <h2>연결 (MQTT)</h2>
         <div id="broker"></div>
         <label for="idInput">연결 ID · 제어판과 같은 값</label>
@@ -194,9 +189,9 @@ function updateDiscColors(values) {
   });
 }
 window.sensorDiscs = sensorDiscs;
-// chair = 의자 자리 + 책상 방향 → tilt = IMU 기울기(11/24 실습), 방석 가운데가 회전 중심 → body = 모델 + 센서 원판
-const chair = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group();
-chair.add(tilt); tilt.add(body);
+// chair = 의자 자리 + 책상 방향 → body = 모델 + 센서 원판
+const chair = new THREE.Group(), body = new THREE.Group();
+chair.add(body);
 const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
   const model = gltf.scene;
   body.add(model);
@@ -217,7 +212,6 @@ const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
     if (!o.isMesh || !GHOST_PARTS.some(p => o.name.startsWith(p))) return;
     o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = GHOST; o.material.depthWrite = false;
   });
-  tilt.position.copy(c); body.position.copy(c).negate(); // 기울기 중심을 방석 가운데로 (모양은 제자리)
   chair.position.copy(CHAIR_POS);
   chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW);
   scene.add(chair);
@@ -255,29 +249,6 @@ function parseSeat(raw) {
     return { seat: d.seat.map(v => Math.max(0, Math.min(4095, Math.round(v)))), t: Number.isFinite(d.t) ? d.t : null };
   } catch { return null; }
 }
-// ESP32가 /imu로 보낸 기울기(도)로 의자를 기울인다
-const IMU_EASE = 0.25;                    // 매 프레임 목표 자세로 다가가는 비율 (작을수록 부드럽다)
-const IMU_SIGN = { r: 1, p: 1, y: 1 };    // 실물과 반대로 기울면 그 축만 -1
-const imuRaw = new THREE.Quaternion(), imuZero = new THREE.Quaternion(), imuTarget = new THREE.Quaternion();
-const imuEuler = new THREE.Euler();
-function parseImu(raw) {
-  if (raw.length > 256) return null;
-  try {
-    const d = JSON.parse(raw);
-    return [d?.r, d?.p, d?.y].every(Number.isFinite) ? { r: d.r, p: d.p, y: d.y } : null;
-  } catch { return null; }
-}
-function setImu(m) {
-  const rad = THREE.MathUtils.degToRad;
-  // roll → 의자 앞뒤 축(z), pitch → 좌우 축(x), yaw → 위 축(y)
-  imuEuler.set(rad(m.p * IMU_SIGN.p), rad(m.y * IMU_SIGN.y), rad(m.r * IMU_SIGN.r), 'YXZ');
-  imuRaw.setFromEuler(imuEuler);
-  imuTarget.copy(imuZero).invert().multiply(imuRaw);   // 영점 자세 기준으로 얼마나 돌았나
-  $('imuVals').textContent = `롤 ${m.r.toFixed(0)}° · 피치 ${m.p.toFixed(0)}° · 요 ${m.y.toFixed(0)}°`;
-}
-$('imuZero').onclick = () => { imuZero.copy(imuRaw); imuTarget.identity(); };
-$('imuReset').onclick = () => { imuZero.identity(); imuTarget.copy(imuRaw); };
-
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
 const POSTURES = [   // 색은 "오늘의 자세 시간" 범례와 같다
   { key: 'good', name: '바른 자세', color: '#30D158' },
@@ -341,7 +312,7 @@ function connect() {
   disconnect(false);
   try { localStorage.setItem('khu_week06_id', id); } catch { /* 편의 기능 */ }
   const base = `khu/pcomp/${id}`;
-  topics = { sensor: base + '/sensor', imu: base + '/imu', posture: base + '/posture' };
+  topics = { sensor: base + '/sensor', posture: base + '/posture' };
   postureSynced = false;
   brokerUI.lock(true); $('idInput').disabled = true; $('connect').disabled = true; $('disconnect').disabled = false;
   setConn(`연결 중… (${b.label})`, false);
@@ -351,7 +322,7 @@ function connect() {
   });
   c.on('connect', () => c.subscribe(Object.values(topics), { qos: 0 }, err => {
     if (client !== c) return;
-    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${base}/sensor · /imu · /posture`, !err);
+    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${base}/sensor · /posture`, !err);
     if (!err) $('postureState').textContent = '연결됨 · 자세 버튼이나 의자를 누르면 발행';
   }));
   c.on('message', (t, payload) => {   // 토픽별로 나눠 처리
@@ -362,9 +333,6 @@ function connect() {
       if (!m) return;
       seat = m.seat; lastAt = Date.now(); latency = m.t ? lastAt - m.t : null;
       showSeat();
-    } else if (t === topics.imu) {
-      const m = parseImu(raw);
-      if (m) setImu(m);
     } else if (t === topics.posture && !postureSynced) {
       postureSynced = true;
       try {
@@ -393,7 +361,6 @@ setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보�
 const tmp = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   orbit.update();
-  tilt.quaternion.slerp(imuTarget, IMU_EASE);   // 0.2초마다 오는 값 사이를 매 프레임 조금씩 메운다
   renderer.render(scene, camera);
   const { width, height } = view.getBoundingClientRect();
   badges.forEach((el, i) => {
