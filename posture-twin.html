@@ -254,8 +254,8 @@ function parseSeat(raw) {
     return { seat: d.seat.map(v => Math.max(0, Math.min(4095, Math.round(v)))), t: Number.isFinite(d.t) ? d.t : null };
   } catch { return null; }
 }
-// ── 11/24 실습 ②: ESP32 IMU → /imu {"r":롤,"p":피치,"y":요 (도),"t"} → 의자 기울기 (구독) ──
-const IMU_EASE = 0.25;                    // 한 프레임마다 목표 기울기로 다가가는 비율 (1이면 바로, 작을수록 부드럽고 느림)
+// ESP32가 /imu로 보낸 기울기(도)로 의자를 기울인다
+const IMU_EASE = 0.25;                    // 매 프레임 목표 자세로 다가가는 비율 (작을수록 부드럽다)
 const IMU_SIGN = { r: 1, p: 1, y: 1 };    // 실물과 반대로 기울면 그 축만 -1
 const imuRaw = new THREE.Quaternion(), imuZero = new THREE.Quaternion(), imuTarget = new THREE.Quaternion();
 const imuEuler = new THREE.Euler();
@@ -268,11 +268,10 @@ function parseImu(raw) {
 }
 function setImu(m) {
   const rad = THREE.MathUtils.degToRad;
-  // 센서를 방석에 평평하게, 센서 X축이 의자 앞쪽을 보게 붙였다고 가정:
-  // 롤(센서 X) → 의자 앞뒤 축(z), 피치(센서 Y) → 좌우 축(x), 요(센서 Z) → 위 축(y). 순서 YXZ = 요 → 피치 → 롤
+  // roll → 의자 앞뒤 축(z), pitch → 좌우 축(x), yaw → 위 축(y)
   imuEuler.set(rad(m.p * IMU_SIGN.p), rad(m.y * IMU_SIGN.y), rad(m.r * IMU_SIGN.r), 'YXZ');
   imuRaw.setFromEuler(imuEuler);
-  imuTarget.copy(imuZero).invert().multiply(imuRaw);   // 영점 자세를 기준으로 얼마나 돌았나
+  imuTarget.copy(imuZero).invert().multiply(imuRaw);   // 영점 자세 기준으로 얼마나 돌았나
   $('imuVals').textContent = `롤 ${m.r.toFixed(0)}° · 피치 ${m.p.toFixed(0)}° · 요 ${m.y.toFixed(0)}°`;
 }
 $('imuZero').onclick = () => { imuZero.copy(imuRaw); imuTarget.identity(); };
@@ -389,7 +388,7 @@ setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보�
 const tmp = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   orbit.update();
-  tilt.quaternion.slerp(imuTarget, IMU_EASE);   // 받은 기울기로 조금씩 다가가서 0.05초 간격 값도 부드럽게
+  tilt.quaternion.slerp(imuTarget, IMU_EASE);   // 0.2초마다 오는 값 사이를 매 프레임 조금씩 메운다
   renderer.render(scene, camera);
   const { width, height } = view.getBoundingClientRect();
   badges.forEach((el, i) => {
