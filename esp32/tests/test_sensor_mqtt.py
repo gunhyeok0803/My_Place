@@ -51,7 +51,7 @@ class SensorMqttTests(unittest.TestCase):
     def test_topics_and_pins(self):
         self.assertEqual(self.m.SENSOR_TOPIC, b"khu/pcomp/seogh/sensor")
         self.assertEqual(self.m.POSTURE_TOPIC, b"khu/pcomp/seogh/posture")
-        self.assertEqual(self.m.PINS, [7, 1, 3, 5])
+        self.assertEqual(self.m.PINS, [1, 7, 3, 5])   # 11/30 트윈에서 1 · 2번(앞 좌우)이 반대여서 바꿈
 
     def test_publish_rate_stays_under_serverless_limit(self):
         self.assertGreaterEqual(self.m.PUBLISH_MS, 100)    # 클라이언트당 초당 10개 상한

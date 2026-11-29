@@ -18,7 +18,7 @@ BROKER = "d67192c0.ala.asia-southeast1.emqxsl.com"
 PORT = 8883
 SENSOR_TOPIC = b"khu/pcomp/seogh/sensor"
 POSTURE_TOPIC = b"khu/pcomp/seogh/posture"
-PINS = [7, 1, 3, 5]   # 첫째 · 둘째 · 셋째 · 넷째 (빵판 왼쪽 9 · 3 · 5 · 7번 줄)
+PINS = [1, 7, 3, 5]   # 트윈 원판 1~4 = 왼 허벅지 · 오른 허벅지 · 왼 엉덩이 · 오른 엉덩이 (빵판 왼쪽 3 · 9 · 5 · 7번 줄)
 PUBLISH_MS = 200      # EMQX Serverless는 초당 10개까지 받는다
 LED_PIN = 48
 LED_BRIGHTNESS = 0.1
