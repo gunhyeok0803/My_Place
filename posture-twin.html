@@ -89,10 +89,12 @@
         <div class="big" id="pose">센서 연결 전</div>
         <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 숙임 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
       </div>
-      <div class="card conn">
-        <h2>13주차 과제 ① IMU 기울기 · 구독 /imu</h2>
-        <div class="sub" id="imuVals">ESP32 IMU 값을 기다리는 중</div>
-        <div class="btns"><button id="imuZero">영점 잡기</button><button id="imuReset">영점 해제</button></div>
+      <div class="card" id="seatCard">
+        <h2>13주차 과제 ① 방석 압력 · 구독 /sensor (0 ~ 4095)</h2>
+        <div class="row"><span class="n">1</span><span class="l">왼 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
+        <div class="row"><span class="n">2</span><span class="l">오른 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
+        <div class="row"><span class="n">3</span><span class="l">왼 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
+        <div class="row"><span class="n">4</span><span class="l">오른 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
       </div>
       <div class="card conn">
         <h2>13주차 과제 ② 자세 표시등 · 발행 /posture → ESP32 LED</h2>
@@ -107,17 +109,15 @@
         <div class="prog"></div>
         <div class="sub">3분 이어지면 화면 경고 + 브라우저 알림</div>
       </div>
-      <div class="card" id="seatCard">
-        <h2>센서 값 (0 ~ 4095)</h2>
-        <div class="row"><span class="n">1</span><span class="l">왼 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
-        <div class="row"><span class="n">2</span><span class="l">오른 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
-        <div class="row"><span class="n">3</span><span class="l">왼 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
-        <div class="row"><span class="n">4</span><span class="l">오른 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
-      </div>
       <div class="card">
         <h2>오늘의 자세 시간</h2>
         <div class="stack">기록 전</div>
         <div class="chips"><span><i style="background:#30D158"></i>바른 자세</span><span><i style="background:#FF9F0A"></i>다리 꼬기</span><span><i style="background:#FF453A"></i>숙임</span><span><i style="background:#BF5AF2"></i>걸터앉기</span></div>
+      </div>
+      <div class="card conn">
+        <h2>IMU 기울기 · 구독 /imu (11/24 실습)</h2>
+        <div class="sub" id="imuVals">ESP32 IMU 값을 기다리는 중</div>
+        <div class="btns"><button id="imuZero">영점 잡기</button><button id="imuReset">영점 해제</button></div>
       </div>
       <div class="card conn">
         <h2>연결 (MQTT)</h2>
@@ -194,7 +194,7 @@ function updateDiscColors(values) {
   });
 }
 window.sensorDiscs = sensorDiscs;
-// chair = 의자 자리 + 책상 방향 → tilt = IMU 기울기(과제 ①), 방석 가운데가 회전 중심 → body = 모델 + 센서 원판
+// chair = 의자 자리 + 책상 방향 → tilt = IMU 기울기(11/24 실습), 방석 가운데가 회전 중심 → body = 모델 + 센서 원판
 const chair = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group();
 chair.add(tilt); tilt.add(body);
 const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
