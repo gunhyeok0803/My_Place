@@ -90,14 +90,14 @@
         <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 숙임 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
       </div>
       <div class="card" id="seatCard">
-        <h2>13주차 과제 ① 방석 압력 · 구독 /sensor (0 ~ 4095)</h2>
+        <h2>방석 압력 · 구독 /sensor (0 ~ 4095)</h2>
         <div class="row"><span class="n">1</span><span class="l">왼 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
         <div class="row"><span class="n">2</span><span class="l">오른 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
         <div class="row"><span class="n">3</span><span class="l">왼 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
         <div class="row"><span class="n">4</span><span class="l">오른 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
       </div>
       <div class="card conn">
-        <h2>13주차 과제 ② 자세 표시등 · 발행 /posture → ESP32 LED</h2>
+        <h2>자세 표시등 · 발행 /posture → ESP32 LED</h2>
         <div class="row"><span class="pname" id="postureName">고르기 전</span><span class="swatch" id="ledSwatch" title="ESP32 LED가 낼 색"></span></div>
         <div class="btns wrap" id="postureBtns"></div>
         <div class="sub">판정(칸 ③)을 만들기 전이라 자세를 손으로 고릅니다. 화면의 의자를 클릭하면 다음 자세로 넘어가고, 오른쪽 원이 LED 색입니다.</div>
@@ -296,7 +296,7 @@ function showSeat() {
   updateDiscColors(seat);
   seat.forEach((v, i) => { nums[i].textContent = v; bars[i].style.width = (v / 4095 * 100) + '%'; valueTags[i].textContent = v; });
   $('pose').textContent = '값 수신 중';
-  $('poseSub').textContent = '자동 판정은 아직 만드는 중 · 지금은 아래 과제 ②에서 자세를 손으로 고릅니다';
+  $('poseSub').textContent = '자동 판정은 아직 만드는 중 · 지금은 아래 자세 표시등에서 자세를 손으로 고릅니다';
 }
 function disconnect(notify = true) {
   const old = client; client = null;
