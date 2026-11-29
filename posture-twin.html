@@ -278,19 +278,19 @@ function setImu(m) {
 $('imuZero').onclick = () => { imuZero.copy(imuRaw); imuTarget.identity(); };
 $('imuReset').onclick = () => { imuZero.identity(); imuTarget.copy(imuRaw); };
 
-// ── 11/24 실습 ③: 의자 클릭 → 회전 → /object {"yaw":0~359,"t"} 발행 → ESP32 내장 LED 색 ──
-const CLICK_STEP = 45;      // 한 번에 도는 각도
-let chairYaw = 0;           // 클릭으로 돌린 각도. 책상 방향 172°는 빼고 보낸다
-let objectSynced = false;   // 연결 직후 브로커가 보관한(retain) 마지막 각도를 한 번만 받아 맞춘다
+// 의자를 돌리면 /object로 각도를 보내고, ESP32가 그 각도로 LED 색을 정한다
+const CLICK_STEP = 45;
+let chairYaw = 0;           // 0~359
+let objectSynced = false;   // 접속 직후 브로커에 남아 있던 각도를 한 번만 반영
 function applyChairYaw() {
   chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW + chairYaw);
   $('yawVal').textContent = chairYaw + '°';
-  $('ledSwatch').style.background = `hsl(${chairYaw}, 100%, 50%)`;   // 색상환: 0° 빨강 · 120° 초록 · 240° 파랑 (ESP32와 같은 규칙)
+  $('ledSwatch').style.background = `hsl(${chairYaw}, 100%, 50%)`;   // ESP32 LED와 같은 색
 }
 function publishObject() {
   const msg = JSON.stringify({ yaw: chairYaw, t: Date.now() });
   if (!client?.connected) { $('objState').textContent = '연결 안 됨 · 발행하지 않음'; return; }
-  client.publish(topics.object, msg, { qos: 0, retain: true });       // retain: 나중에 켠 ESP32도 마지막 색을 바로 받는다
+  client.publish(topics.object, msg, { qos: 0, retain: true });   // retain: 나중에 켠 ESP32도 마지막 값을 받는다
   $('objState').textContent = '발행 ' + msg;
 }
 function turnChair(step) {

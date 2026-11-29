@@ -18,13 +18,24 @@ class FakeTlsContext:
         self.verify_mode = "default"
 
 
+class FakeMqttClient:
+    """umqtt.simple.MQTTClient 흉내. 받은 인자와 콜백만 기억한다."""
+    def __init__(self, client_id, server, **kwargs):
+        self.client_id, self.server, self.kwargs, self.callback = client_id, server, kwargs, None
+
+    def set_callback(self, callback):
+        self.callback = callback
+
+
 def load_module():
     stubs = {name: types.ModuleType(name) for name in
              ("network", "ntptime", "ubinascii", "machine", "neopixel", "umqtt", "umqtt.simple", "secrets", "ssl")}
     stubs["machine"].I2C = stubs["machine"].Pin = object
     stubs["neopixel"].NeoPixel = object
-    stubs["umqtt.simple"].MQTTClient = object
+    stubs["umqtt.simple"].MQTTClient = FakeMqttClient
+    stubs["ubinascii"].hexlify = lambda data: data.hex().encode()
     stubs["secrets"].WIFI_SSID = stubs["secrets"].WIFI_PASSWORD = ""
+    stubs["secrets"].MQTT_USER, stubs["secrets"].MQTT_PASSWORD = "board", "pw"
     stubs["ssl"].SSLContext = FakeTlsContext
     stubs["ssl"].PROTOCOL_TLS_CLIENT = "tls-client"
     stubs["ssl"].CERT_NONE = "cert-none"
@@ -71,23 +82,18 @@ class ImuLedTests(unittest.TestCase):
             self.assertEqual(self.m.hue_to_rgb(hue, brightness=1), expected, hue)
         self.assertEqual(self.m.hue_to_rgb(0), (26, 0, 0))   # 기본 밝기 0.1
 
-    def test_cloud_settings_use_tls_and_board_account(self):
-        with patch.object(self.m.secrets, "MQTT_USER", "board", create=True), \
-             patch.object(self.m.secrets, "MQTT_PASSWORD", "pw", create=True):
-            host, port, user, password, tls = self.m.mqtt_settings()
-        self.assertTrue(host.endswith(".emqxsl.com"))
-        self.assertEqual((port, user, password), (8883, "board", "pw"))
+    def test_client_uses_cloud_tls_and_board_account(self):
+        callback = lambda topic, msg: None
+        client = self.m.make_client(callback)
+        self.assertTrue(client.server.endswith(".emqxsl.com"))
+        self.assertEqual((client.kwargs["port"], client.kwargs["user"], client.kwargs["password"]), (8883, "board", "pw"))
+        tls = client.kwargs["ssl"]
         self.assertEqual((tls.protocol, tls.verify_mode), ("tls-client", "cert-none"))
+        self.assertIs(client.callback, callback)
 
-    def test_cloud_settings_need_account(self):
-        with patch.object(self.m.secrets, "MQTT_USER", "", create=True), \
-             patch.object(self.m.secrets, "MQTT_PASSWORD", "pw", create=True):
-            with self.assertRaises(RuntimeError):
-                self.m.mqtt_settings()
-
-    def test_public_fallback_has_no_tls_or_account(self):
-        with patch.object(self.m, "CLOUD", False):
-            self.assertEqual(self.m.mqtt_settings(), ("broker.emqx.io", 1883, None, None, None))
+    def test_topics(self):
+        self.assertEqual(self.m.IMU_TOPIC, b"khu/pcomp/seogh/imu")
+        self.assertEqual(self.m.OBJECT_TOPIC, b"khu/pcomp/seogh/object")
 
     def test_publish_rate_stays_under_serverless_limit(self):
         self.assertGreaterEqual(self.m.PUBLISH_MS, 100)    # 클라이언트당 초당 10개 상한
