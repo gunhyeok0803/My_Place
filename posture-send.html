@@ -61,8 +61,7 @@
     <div class="seat"><span class="n">4</span><span>오른 엉덩이</span><input type="range" min="0" max="4095" value="0"><span class="v">0</span></div>
     <div class="btns" id="presets">
       <button data-seat="1800,1800,2600,2600">바른 자세</button>
-      <button data-seat="2600,80,3200,1500">다리 꼬기 (오른다리)</button>
-      <button data-seat="2600,2600,1500,1500">숙임</button>
+      <button data-seat="2600,80,3200,1500">다리 꼬기</button>
       <button data-seat="3000,3000,60,60">걸터앉기</button>
       <button data-seat="0,0,0,0">자리 비움</button>
     </div>
@@ -113,9 +112,9 @@ $('stream').addEventListener('change', e => {
   clearInterval(streamTimer); streamTimer = e.target.checked ? setInterval(send, 200) : null;
 });
 
-/* 보드 없이 시험: 트윈이 보낸 {"posture":"good"|"cross"|"lean"|"perch"|"empty"}를 ESP32처럼 받아 그 자세 색으로 */
+/* 보드 없이 시험: 트윈이 보낸 {"posture":"good"|"cross"|"perch"|"empty"}를 ESP32처럼 받아 그 자세 색으로 */
 const POSTURE_LED = {
-  good: ['바른 자세', '#30D158'], cross: ['다리 꼬기', '#FF9F0A'], lean: ['숙임', '#FF453A'],
+  good: ['바른 자세', '#30D158'], cross: ['다리 꼬기', '#FF9F0A'],
   perch: ['걸터앉기', '#BF5AF2'], empty: ['자리 비움 · LED 끔', '#2C2C30'],
 };
 function showLed(raw) {

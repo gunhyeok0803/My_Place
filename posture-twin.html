@@ -87,7 +87,7 @@
       <div class="card">
         <h2>지금 자세</h2>
         <div class="big" id="pose">센서 연결 전</div>
-        <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 숙임 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
+        <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
       </div>
       <div class="card" id="seatCard">
         <h2>방석 압력 · 구독 /sensor (0 ~ 4095)</h2>
@@ -112,7 +112,7 @@
       <div class="card">
         <h2>오늘의 자세 시간</h2>
         <div class="stack">기록 전</div>
-        <div class="chips"><span><i style="background:#30D158"></i>바른 자세</span><span><i style="background:#FF9F0A"></i>다리 꼬기</span><span><i style="background:#FF453A"></i>숙임</span><span><i style="background:#BF5AF2"></i>걸터앉기</span></div>
+        <div class="chips"><span><i style="background:#30D158"></i>바른 자세</span><span><i style="background:#FF9F0A"></i>다리 꼬기</span><span><i style="background:#BF5AF2"></i>걸터앉기</span></div>
       </div>
       <div class="card conn">
         <h2>연결 (MQTT)</h2>
@@ -253,7 +253,6 @@ function parseSeat(raw) {
 const POSTURES = [   // 색은 "오늘의 자세 시간" 범례와 같다
   { key: 'good', name: '바른 자세', color: '#30D158' },
   { key: 'cross', name: '다리 꼬기', color: '#FF9F0A' },
-  { key: 'lean', name: '숙임', color: '#FF453A' },
   { key: 'perch', name: '걸터앉기', color: '#BF5AF2' },
   { key: 'empty', name: '자리 비움', color: '#2C2C30' },   // LED 끔
 ];
