@@ -4,57 +4,140 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>자세 습관 알림 의자 트윈</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&family=JetBrains+Mono:wght@400&display=swap">
 <style>
-  :root { --bg: #0E0E10; --card: #1C1C1E; --line: #2C2C30; --text: #F5F5F7; --mute: #A1A1A6; --blue: #0A84FF; --sensor: #1F4FE0; }
+  /* Superpower 스타일 (Refero DESIGN.md 토큰) · 시안 11 배치. 한글은 시스템 폰트로 대체된다 */
+  :root {
+    --color-sunrise-coral: #fc5f2b; --color-coral-glow: #ff8b64;
+    --gradient-coral-glow: linear-gradient(88deg, rgb(252, 95, 43), rgb(255, 139, 100) 90%, rgb(255, 255, 255));
+    --color-carbon-black: #18181b; --color-pure-black: #000000; --color-zinc-gray: #71717a; --color-ash-gray: #a1a1aa;
+    --color-mist-gray: #e4e4e7; --color-fog-gray: #f4f4f5; --color-paper-white: #ffffff;
+    --font-nb-international-pro: 'NB International Pro', 'Inter Tight', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-nb-international-mono-pro: 'NB International Mono Pro', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --text-caption: 11px; --text-body: 15px; --text-body-lg: 17px; --text-subheading: 19px; --text-heading-sm: 22px;
+    --text-heading: 30px; --text-heading-lg: 45px; --text-display: 66px;
+    --page-max-width: 1200px; --section-gap: 75px; --card-padding: 19px; --element-gap: 11px;
+    --radius-cards: 15px; --radius-icons: 7.5px; --radius-pills: 9999px; --radius-navbar: 15px; --radius-buttons: 9999px; --radius-smallcards: 5px;
+    --shadow-subtle: rgba(0, 0, 0, .05) 0px 2px 2px 0px;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: "Malgun Gothic", system-ui, sans-serif; }
-  body { display: grid; grid-template-rows: 64px 1fr; height: 100dvh; }
-  .top { display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--line); background: #141416; }
-  .top h1 { font-size: 20px; font-weight: 700; }
-  .top .sp { flex: 1; }
-  .pill { font-size: 14px; padding: 6px 14px; border-radius: 999px; background: #2A2A2E; color: var(--mute); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-  .pill i { width: 10px; height: 10px; border-radius: 50%; background: #6E6E73; display: inline-block; }
-  .pill.tag { background: rgba(10,132,255,.16); color: #6CB6FF; }
-  .main { display: grid; grid-template-columns: 1fr 520px; min-height: 0; }
-  .view { position: relative; overflow: hidden; min-height: 360px; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--color-paper-white); color: var(--color-carbon-black); font-family: var(--font-nb-international-pro); font-size: var(--text-body); line-height: 1.5; letter-spacing: -.005em; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; letter-spacing: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .mono { font-family: var(--font-nb-international-mono-pro); font-size: var(--text-caption); letter-spacing: -.006em; }
+  .wrap { width: min(var(--page-max-width), calc(100% - 48px)); margin: 0 auto; }
+
+  /* 안내 띠 */
+  .ann { height: 40px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 13px; }
+  #sensorPill { display: inline-flex; align-items: center; gap: 8px; }
+  #sensorPill i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--color-ash-gray); background: transparent; display: inline-block; }
+  .ann a { color: var(--color-zinc-gray); }
+
+  /* 트윈 (첫 화면) */
+  .view { position: relative; margin: 0 8px; height: calc(100dvh - 48px); min-height: 560px; border-radius: var(--radius-cards); overflow: hidden; background: var(--color-carbon-black); color: var(--color-paper-white); }
   .view canvas { display: block; width: 100%; height: 100%; }
-  .badge { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; background: rgba(255,255,255,.95); color: #0B2A8C; font-weight: 800; font-size: 17px; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.45); pointer-events: none; }
-  .views { position: absolute; left: 16px; top: 16px; display: flex; gap: 8px; }
-  .views button { font: inherit; font-size: 13px; color: var(--text); background: rgba(28,28,30,.85); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
-  .views button:hover { background: #2A2A2E; }
-  .status { position: absolute; left: 16px; bottom: 16px; font-size: 13px; color: var(--mute); background: rgba(20,20,22,.75); padding: 6px 10px; border-radius: 8px; }
-  .side { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid var(--line); overflow: auto; }
-  .card { background: var(--card); border-radius: 14px; padding: 16px 18px; }
-  .card h2 { font-size: 14px; color: var(--mute); font-weight: 600; margin-bottom: 8px; }
-  .big { font-size: 28px; font-weight: 800; color: #C7C7CC; }
-  .sub { font-size: 13px; color: var(--mute); margin-top: 6px; line-height: 1.5; }
-  .prog { height: 12px; border-radius: 6px; background: #2C2C30; margin-top: 10px; }
-  .row { display: flex; align-items: center; gap: 12px; font-size: 15px; margin: 8px 0; }
-  .row .n { width: 26px; height: 26px; border-radius: 50%; background: var(--sensor); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
-  .row .l { width: 110px; }
-  .row .b { flex: 1; height: 12px; border-radius: 6px; background: #2C2C30; overflow: hidden; }
-  .row .b > span { display: block; height: 100%; width: 0; background: #8E8E93; transition: width .15s; }
-  .val { position: absolute; margin: 20px 0 0 -28px; min-width: 56px; text-align: center; font: 700 13px/1.7 ui-monospace, Consolas, monospace; color: #fff; background: rgba(14,14,16,.85); border: 1px solid #3A3A40; border-radius: 6px; display: none; pointer-events: none; }
-  .conn label { display: block; font-size: 12px; color: var(--mute); margin: 10px 0 4px; }
-  .conn select, .conn input[type=text], .conn input[type=password] { width: 100%; font: inherit; font-size: 13px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: #141416; color: var(--text); }
-  .conn .check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-  .conn .btns { display: flex; gap: 8px; margin-top: 12px; }
-  .conn button { flex: 1; font: inherit; font-size: 13px; font-weight: 700; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: #2A2A2E; color: var(--text); cursor: pointer; }
-  .conn button.primary { background: var(--blue); border-color: var(--blue); }
-  .conn button:disabled { opacity: .4; cursor: not-allowed; }
-  .conn a { color: #6CB6FF; }
-  .row .v { width: 52px; text-align: right; color: var(--mute); }
-  .stack { height: 18px; border-radius: 9px; background: #2C2C30; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8E8E93; }
-  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--mute); }
-  .chips i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #3A3A40; background: #2C2C30; flex: none; }
-  .pname { font-size: 22px; font-weight: 800; flex: 1; }
-  .conn .btns.wrap { flex-wrap: wrap; }
+  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 24, 27, .86) 0%, rgba(24, 24, 27, .6) 34%, rgba(24, 24, 27, 0) 58%), linear-gradient(0deg, rgba(24, 24, 27, .75) 0%, rgba(24, 24, 27, 0) 26%); }
+  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); display: flex; align-items: center; background: var(--color-carbon-black); border-radius: var(--radius-navbar); padding: 12px 19px; z-index: 2; }
+  .nav .links, .nav .right { flex: 1; display: flex; align-items: center; gap: 22px; font-size: 13px; }
+  .nav .links a, .nav .right a.ghost { color: rgba(255, 255, 255, .6); }
+  .nav .links a:hover, .nav .right a.ghost:hover { text-decoration: underline; }
+  .nav .mark { font-size: 15px; font-weight: 700; letter-spacing: -.009em; white-space: nowrap; }
+  .nav .right { justify-content: flex-end; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-buttons); font-size: var(--text-body); letter-spacing: -.009em; white-space: nowrap; }
+  .btn.white { background: var(--color-paper-white); color: var(--color-carbon-black); }
+  .btn.glass { background: rgba(255, 255, 255, .12); color: var(--color-paper-white); }
+  .btn.carbon { background: var(--color-carbon-black); color: var(--color-paper-white); }
+  .btn.line { border: 1px solid var(--color-mist-gray); color: var(--color-carbon-black); background: var(--color-paper-white); }
+  .btn.lg { padding: 13px 24px; }
+  .btn.sm { padding: 7px 14px; font-size: 13px; }
+  .copy { position: absolute; left: 40px; top: 35%; width: 520px; max-width: calc(100% - 80px); pointer-events: none; }
+  .copy .btns { pointer-events: auto; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .copy h1 { font-size: var(--text-display); line-height: 1; letter-spacing: -.025em; font-weight: 400; margin-top: 14px; }
+  .copy .btns { display: flex; gap: var(--element-gap); margin-top: 28px; }
+  .badge { position: absolute; visibility: hidden; pointer-events: none; }
+  .val { position: absolute; transform: translate(-50%, -50%); background: rgba(24, 24, 27, .72); border-radius: var(--radius-pills); padding: 3px 8px; color: var(--color-paper-white); font-family: var(--font-nb-international-mono-pro); font-size: var(--text-caption); letter-spacing: -.006em; line-height: 1.5; display: none; pointer-events: none; }
+  .meta { position: absolute; left: 40px; bottom: 28px; display: flex; pointer-events: none; }
+  .meta div { padding: 0 24px; border-left: 1px solid rgba(255, 255, 255, .2); font-size: 13px; }
+  .meta div:first-child { padding-left: 0; border-left: 0; }
+  .meta span.s { display: flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, .5); }
+  #ledSwatch { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); display: inline-block; }
+  .thumbs { position: absolute; right: 24px; bottom: 24px; display: flex; gap: 8px; }
+  .thumbs button { text-align: center; font-size: var(--text-caption); color: rgba(255, 255, 255, .7); }
+  .thumbs img { display: block; width: 96px; height: 60px; object-fit: cover; border-radius: var(--radius-smallcards); border: 2px solid transparent; margin-bottom: 4px; }
+  .thumbs button.on { color: var(--color-paper-white); }
+  .thumbs button.on img { border-color: var(--color-sunrise-coral); }
+
+  /* 아래 구역 */
+  section.block { padding-top: var(--section-gap); }
+  h2 { font-size: var(--text-heading-lg); line-height: 1.13; letter-spacing: -.015em; font-weight: 400; }
+  .center { text-align: center; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
+  .shot { position: relative; height: 260px; border-radius: var(--radius-cards); background: var(--color-fog-gray); display: grid; place-items: center; }
+  .ico { position: absolute; left: 12px; top: 12px; width: 28px; height: 28px; border-radius: var(--radius-icons); background: var(--color-paper-white); display: grid; place-items: center; font-size: 13px; }
+  .step h3 { font-size: var(--text-body-lg); line-height: 1.4; letter-spacing: -.009em; font-weight: 400; margin-top: 16px; }
+  .step p { color: var(--color-zinc-gray); margin-top: 4px; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 220px; }
+  .mini div { background: var(--color-paper-white); border-radius: var(--radius-smallcards); padding: 10px 12px; }
+  .mini span.l { display: block; font-size: var(--text-caption); color: var(--color-zinc-gray); }
+  .mini b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; }
+  .mini .b { display: block; height: 3px; margin-top: 6px; border-radius: var(--radius-pills); background: var(--color-fog-gray); overflow: hidden; }
+  .mini .b > span { display: block; height: 100%; width: 0; background: var(--color-carbon-black); transition: width .15s; }
+  .json { background: var(--color-paper-white); border-radius: var(--radius-smallcards); padding: 14px 16px; width: 236px; line-height: 1.5; word-break: break-all; }
+  .json .z { color: var(--color-zinc-gray); }
+  .cushwrap { text-align: center; }
+  .cush { width: 150px; height: 130px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cush span { border-radius: var(--radius-smallcards); background: var(--color-mist-gray); }
+  .cushwrap .k { font-size: 13px; margin-top: 10px; }
+  #postureBtns { display: flex; flex-direction: column; gap: 8px; width: 170px; }
+  #postureBtns button { display: flex; justify-content: center; padding: 7px 14px; font-size: 13px; border-radius: var(--radius-buttons); border: 1px solid var(--color-mist-gray); background: var(--color-paper-white); color: var(--color-carbon-black); }
+  #postureBtns button.on { background: var(--color-carbon-black); color: var(--color-paper-white); }
+  #postureState { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rules { display: grid; grid-template-columns: 1fr 420px; gap: 60px; }
+  .vals { align-self: end; }
+  .vals .k { font-size: 13px; color: var(--color-zinc-gray); padding-bottom: var(--element-gap); }
+  .vals div.r { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--color-mist-gray); }
+  .vals div.r span { color: var(--color-zinc-gray); }
+  .vals div.r b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; }
+  .member { display: grid; grid-template-columns: 320px 1fr; gap: 60px; align-items: center; }
+  .mcard { height: 200px; border-radius: var(--radius-cards); background: var(--gradient-coral-glow); box-shadow: var(--shadow-subtle); padding: var(--card-padding); display: flex; flex-direction: column; justify-content: space-between; color: var(--color-paper-white); }
+  .mcard .w { font-weight: 700; }
+  .mcard b { display: block; font-size: var(--text-heading); font-weight: 400; letter-spacing: -.013em; line-height: 1.2; }
+  .member h3 { font-size: var(--text-heading); line-height: 1.2; letter-spacing: -.013em; font-weight: 400; }
+  .cta { margin-top: 28px; }
+
+  /* 연결 */
+  .foot { margin-top: var(--section-gap); background: var(--color-fog-gray); padding: 40px 0 48px; }
+  .foot h4 { font-size: var(--text-heading-sm); line-height: 1.25; letter-spacing: -.012em; font-weight: 400; }
+  .conn { display: flex; align-items: flex-end; gap: var(--element-gap); flex-wrap: wrap; margin-top: 16px; }
+  .conn label { display: block; font-size: var(--text-caption); color: var(--color-zinc-gray); line-height: 1.3; }
+  .conn select, .conn input[type=text], .conn input[type=password] { font: inherit; font-size: 13px; padding: 9px 18px; border-radius: var(--radius-pills); border: 1px solid var(--color-mist-gray); background: var(--color-paper-white); color: var(--color-carbon-black); }
+  .conn select:disabled, .conn input:disabled { background: var(--color-fog-gray); }
+  #broker, #cloudFields { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; column-gap: var(--element-gap); row-gap: 4px; align-items: end; }
+  #cloudFields { grid-row: 1 / span 2; }
+  #cloudFields[hidden] { display: none; }
+  #brokerHost { width: 200px; }
+  #brokerUser, #brokerPass { width: 110px; }
+  .conn .check { grid-row: 1 / span 2; display: flex; align-items: center; gap: 6px; max-width: 140px; padding-bottom: 6px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  #idInput { width: 90px; }
+  #connState { margin-left: auto; font-size: 13px; padding-bottom: 10px; }
+
   @media (max-width: 960px) {
-    body { grid-template-rows: auto 1fr; }
-    .top { flex-wrap: wrap; padding: 10px 16px; }
-    .main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
-    .side { border-left: 0; border-top: 1px solid var(--line); padding: 16px; }
+    .view { height: 72vh; min-height: 480px; }
+    .nav .mark, .nav .links { display: none; }
+    .copy { left: 24px; top: 26%; }
+    .copy h1 { font-size: var(--text-heading-lg); }
+    .meta { left: 24px; bottom: 96px; }
+    .thumbs { right: auto; left: 24px; bottom: 16px; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .rules, .member { grid-template-columns: 1fr; gap: 24px; }
+    #broker, #cloudFields { grid-auto-flow: row; grid-template-rows: none; }
+    #cloudFields { grid-row: auto; }
+    #brokerHost, #brokerUser, #brokerPass, #idInput { width: 100%; }
+    #connState { margin-left: 0; }
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
@@ -62,69 +145,52 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.1.0/dist/spark.module.js"}}</script>
 </head>
 <body>
-  <header class="top">
-    <h1>자세 습관 알림 의자 트윈</h1>
-    <div class="sp"></div>
-    <span class="pill" id="sensorPill"><i></i>센서 연결 전</span>
-    <span class="pill tag">트윈 페이지</span>
-  </header>
-
-  <div class="main">
-    <section class="view" id="view" aria-label="내 방 스캔 위 의자 모델과 방석 압력센서 4개 위치">
-      <div class="views">
-        <button id="chairView">의자 보기</button>
-        <button id="roomView">방 전체</button>
-      </div>
-      <div class="badge" data-i="0">1</div>
-      <div class="badge" data-i="1">2</div>
-      <div class="badge" data-i="2">3</div>
-      <div class="badge" data-i="3">4</div>
-      <div class="val"></div><div class="val"></div><div class="val"></div><div class="val"></div>
-      <div class="status" id="status">방 스캔 불러오는 중…</div>
-    </section>
-
-    <aside class="side">
-      <div class="card">
-        <h2>지금 자세</h2>
-        <div class="big" id="pose">센서 연결 전</div>
-        <div class="sub" id="poseSub">바른 자세 · 다리 꼬기 · 걸터앉기 · 자리 비움 중 하나로 판정</div>
-      </div>
-      <div class="card" id="seatCard">
-        <h2>방석 압력 · 구독 /sensor (0 ~ 4095)</h2>
-        <div class="row"><span class="n">1</span><span class="l">왼 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
-        <div class="row"><span class="n">2</span><span class="l">오른 허벅지</span><span class="b"><span></span></span><span class="v">—</span></div>
-        <div class="row"><span class="n">3</span><span class="l">왼 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
-        <div class="row"><span class="n">4</span><span class="l">오른 엉덩이</span><span class="b"><span></span></span><span class="v">—</span></div>
-      </div>
-      <div class="card conn">
-        <h2>자세 표시등 · 발행 /posture → ESP32 LED</h2>
-        <div class="row"><span class="pname" id="postureName">고르기 전</span><span class="swatch" id="ledSwatch" title="ESP32 LED가 낼 색"></span></div>
-        <div class="btns wrap" id="postureBtns"></div>
-        <div class="sub">판정 기준을 시험하는 중이라 LED 자세는 손으로 고릅니다. 화면의 의자를 클릭하면 다음 자세로 넘어가고, 오른쪽 원이 LED 색입니다.</div>
-        <div class="sub" id="postureState">연결 전 · 발행하지 않음</div>
-      </div>
-      <div class="card">
-        <h2>나쁜 자세 지속 시간</h2>
-        <div class="big">— <span style="font-size:17px;color:#8E8E93;font-weight:600">/ 3:00</span></div>
-        <div class="prog"></div>
-        <div class="sub">3분 이어지면 화면 경고 + 브라우저 알림</div>
-      </div>
-      <div class="card">
-        <h2>오늘의 자세 시간</h2>
-        <div class="stack">기록 전</div>
-        <div class="chips"><span><i style="background:#30D158"></i>바른 자세</span><span><i style="background:#FF9F0A"></i>다리 꼬기</span><span><i style="background:#BF5AF2"></i>걸터앉기</span></div>
-      </div>
-      <div class="card conn">
-        <h2>연결 (MQTT)</h2>
-        <div id="broker"></div>
-        <label for="idInput">연결 ID · 제어판과 같은 값</label>
-        <input type="text" id="idInput" maxlength="12" spellcheck="false" autocomplete="off">
-        <div class="btns"><button id="connect" class="primary">연결</button><button id="disconnect" disabled>끊기</button></div>
-        <div class="sub" id="connState">연결 전</div>
-        <div class="sub">보드 없이 써 보려면 <a href="posture-send.html" target="_blank" rel="noopener" id="senderLink">센서값 제어판 ↗</a>을 같은 브로커 · ID로 연결하세요. ESP32 대신 같은 형식으로 보냅니다.</div>
-      </div>
-    </aside>
+<div class="ann"><span id="sensorPill"><i></i>센서 연결 전</span><a class="senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 ›</a></div>
+<section class="view" id="view" aria-label="내 방 스캔 위 의자 모델과 방석 압력센서 4개 위치">
+  <div class="scrim"></div>
+  <div class="badge" data-i="0">1</div>
+  <div class="badge" data-i="1">2</div>
+  <div class="badge" data-i="2">3</div>
+  <div class="badge" data-i="3">4</div>
+  <div class="val"></div><div class="val"></div><div class="val"></div><div class="val"></div>
+  <nav class="nav"><div class="links"><a href="#view">트윈</a><a href="#judge">판정</a><a href="#conn">연결</a></div><span class="mark">자세 습관 알림 의자</span><div class="right"><a class="ghost senderLink" href="posture-send.html" target="_blank" rel="noopener">제어판</a><a class="btn white sm" href="#conn">센서 연결</a></div></nav>
+  <div class="copy">
+    <div class="check">✓ <span id="poseSub">지금 자세</span></div>
+    <h1 id="pose">센서 연결 전</h1>
+    <div class="btns"><a class="btn white lg" href="#conn">센서 연결</a><a class="btn glass lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판</a></div>
   </div>
+  <div class="meta"><div>센서 값<span class="s" id="status">방 스캔 불러오는 중…</span></div><div>부적절한 자세 —<span class="s">/ 3:00</span></div><div>LED<span class="s"><i id="ledSwatch" title="ESP32 LED가 낼 색"></i><span id="postureName">고르기 전</span></span></div></div>
+  <div class="thumbs"><button id="chairView"><img src="assets/twin-view-chair.jpg" alt="">의자</button><button id="roomView"><img src="assets/twin-view-room.jpg" alt="">방 전체</button></div>
+</section>
+<div class="wrap">
+  <section class="block"><h2 class="center">센서에서 LED까지</h2>
+    <div class="steps">
+      <div class="step"><div class="shot"><span class="ico">◰</span><div class="mini" id="seatCard">
+        <div><span class="l">왼 허벅지</span><b class="v">—</b><span class="b"><span></span></span></div>
+        <div><span class="l">오른 허벅지</span><b class="v">—</b><span class="b"><span></span></span></div>
+        <div><span class="l">왼 엉덩이</span><b class="v">—</b><span class="b"><span></span></span></div>
+        <div><span class="l">오른 엉덩이</span><b class="v">—</b><span class="b"><span></span></span></div>
+      </div></div><h3>방석 센서 4개</h3></div>
+      <div class="step"><div class="shot"><span class="ico">⇄</span><div class="json mono"><span class="z" id="lastTopic">연결 전</span><br><span id="lastMsg">—</span></div></div><h3>ESP32-S3 → MQTT</h3></div>
+      <div class="step"><div class="shot"><span class="ico">◎</span><div class="cushwrap"><div class="cush"><span></span><span></span><span></span><span></span></div><div class="k" id="poseMap">—</div></div></div><h3>판정</h3></div>
+      <div class="step"><div class="shot"><span class="ico">◉</span><div id="postureBtns"></div></div><h3>LED · 트윈</h3><p id="postureState">연결 전</p></div>
+    </div>
+  </section>
+  <section class="block rules" id="judge"><div><h2>자세 4가지를<br>방석 압력으로 가려요</h2></div>
+    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>왼 허벅지</span><b id="jThighL">—</b></div><div class="r"><span>오른 허벅지</span><b id="jThighR">—</b></div><div class="r"><span>오른 엉덩이</span><b id="jHipR">—</b></div></div>
+  </section>
+  <section class="block member"><div class="mcard"><span class="w">부적절한 자세 알림</span><b>— / 3:00</b></div>
+    <div><h3>부적절한 자세가 3분 이어지면 알려요</h3><div class="cta"><a class="btn carbon lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 →</a></div></div>
+  </section>
+</div>
+<div class="foot" id="conn"><div class="wrap"><h4>연결</h4>
+  <div class="conn">
+    <div id="broker"></div>
+    <div class="field"><label for="idInput">ID</label><input type="text" id="idInput" maxlength="12" spellcheck="false" autocomplete="off"></div>
+    <button id="connect" class="btn carbon lg">연결</button><button id="disconnect" class="btn line lg" disabled>끊기</button>
+    <span id="connState">연결 전</span>
+  </div>
+</div></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -151,7 +217,7 @@ const status = document.getElementById('status');
 const badges = [...view.querySelectorAll('.badge')];
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0E0E10');
+scene.background = new THREE.Color('#18181b');
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 view.prepend(renderer.domElement);
@@ -162,6 +228,8 @@ const setView = name => {
   const v = VIEWS[name];
   camera.fov = v.fov; camera.updateProjectionMatrix();
   camera.position.set(...v.cam); orbit.target.set(...v.target); orbit.update();
+  document.getElementById('chairView').classList.toggle('on', name === 'chair');   // 고른 시점 썸네일 표시
+  document.getElementById('roomView').classList.toggle('on', name === 'room');
 };
 document.getElementById('chairView').onclick = () => setView('chair');
 document.getElementById('roomView').onclick = () => setView('room');
@@ -218,7 +286,7 @@ const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
   if (seat) updateDiscColors(seat);  // 모델보다 MQTT 값이 먼저 도착한 경우도 반영한다.
 });
 Promise.all([room.initialized, chairReady])
-  .then(() => { status.textContent = '센서 연결 전 · 방석 위 파란 원이 압력센서 위치'; })
+  .then(() => { status.textContent = '센서 연결 전'; })
   .catch(err => { status.textContent = '불러오기 실패: ' + err.message; console.error(err); });
 
 const resize = () => {
@@ -238,7 +306,7 @@ let client = null, topics = {}, seat = null, lastAt = 0, latency = null;
 const validId = id => /^[A-Za-z0-9_-]{1,12}$/.test(id);
 const savedId = () => { try { return localStorage.getItem('khu_week06_id'); } catch { return null; } };
 $('idInput').value = new URLSearchParams(location.search).get('id') || savedId() || 'seogh';
-const syncLink = () => { const id = $('idInput').value.trim(); $('senderLink').href = 'posture-send.html' + (validId(id) ? '?id=' + encodeURIComponent(id) : ''); };
+const syncLink = () => { const id = $('idInput').value.trim(); const href = 'posture-send.html' + (validId(id) ? '?id=' + encodeURIComponent(id) : ''); document.querySelectorAll('.senderLink').forEach(a => { a.href = href; }); };
 $('idInput').addEventListener('input', syncLink); syncLink();
 
 function parseSeat(raw) {
@@ -259,8 +327,9 @@ function judgePosture([thighL, thighR, , hipR]) {
   if (hipR < JUDGE.hipR) return 'perch';   // 오른 엉덩이가 낮으면 걸터앉기
   return 'good';
 }
+$('jThighL').textContent = JUDGE.thighL; $('jThighR').textContent = JUDGE.thighR; $('jHipR').textContent = JUDGE.hipR;   // 판정 기준 표에 표시
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
-const POSTURES = [   // 색은 "오늘의 자세 시간" 범례와 같다
+const POSTURES = [   // 색 = ESP32 LED 색
   { key: 'good', name: '바른 자세', color: '#30D158' },
   { key: 'cross', name: '다리 꼬기', color: '#FF9F0A' },
   { key: 'perch', name: '걸터앉기', color: '#BF5AF2' },
@@ -274,13 +343,13 @@ function showPosture() {
   const p = POSTURES[postureIdx];
   $('postureName').textContent = p.name;
   $('ledSwatch').style.background = p.color;
-  [...postureBtns.children].forEach((b, i) => { b.style.borderColor = i === postureIdx ? p.color : ''; });
+  [...postureBtns.children].forEach((b, i) => { b.style.borderColor = i === postureIdx ? p.color : ''; b.classList.toggle('on', i === postureIdx); });
 }
 function publishPosture() {
   const msg = JSON.stringify({ posture: POSTURES[postureIdx].key, t: Date.now() });
-  if (!client?.connected) { $('postureState').textContent = '연결 안 됨 · 발행하지 않음'; return; }
+  if (!client?.connected) { $('postureState').textContent = '연결 안 됨 · LED로 보내지 않음'; return; }
   client.publish(topics.posture, msg, { qos: 0, retain: true });   // retain: 나중에 켠 ESP32도 마지막 자세를 받는다
-  $('postureState').textContent = '발행 ' + msg;
+  $('postureState').textContent = 'LED로 보냄';
 }
 function setPosture(i) { postureIdx = i; showPosture(); publishPosture(); }
 postureBtns.onclick = e => { const i = [...postureBtns.children].indexOf(e.target); if (i >= 0) setPosture(i); };
@@ -305,7 +374,8 @@ function showSeat() {
   updateDiscColors(seat);
   seat.forEach((v, i) => { nums[i].textContent = v; bars[i].style.width = (v / 4095 * 100) + '%'; valueTags[i].textContent = v; });
   $('pose').textContent = POSTURES.find(p => p.key === judgePosture(seat)).name;
-  $('poseSub').textContent = `판정 v1 · 왼 허벅지 < ${JUDGE.thighL} · 오른 허벅지 < ${JUDGE.thighR} · 오른 엉덩이 < ${JUDGE.hipR} · 값마다 바로 판정 (10초 유지는 아직)`;
+  $('poseMap').textContent = $('pose').textContent;
+  $('poseSub').textContent = '지금 자세';
 }
 function disconnect(notify = true) {
   const old = client; client = null;
@@ -322,6 +392,7 @@ function connect() {
   try { localStorage.setItem('khu_week06_id', id); } catch { /* 편의 기능 */ }
   const base = `khu/pcomp/${id}`;
   topics = { sensor: base + '/sensor', posture: base + '/posture' };
+  $('lastTopic').textContent = topics.sensor;
   postureSynced = false;
   brokerUI.lock(true); $('idInput').disabled = true; $('connect').disabled = true; $('disconnect').disabled = false;
   setConn(`연결 중… (${b.label})`, false);
@@ -331,8 +402,8 @@ function connect() {
   });
   c.on('connect', () => c.subscribe(Object.values(topics), { qos: 0 }, err => {
     if (client !== c) return;
-    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 ✔ (${b.label}) · ${base}/sensor · /posture`, !err);
-    if (!err) $('postureState').textContent = '연결됨 · 자세 버튼이나 의자를 누르면 발행';
+    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 · ${b.label} · ${base}`, !err);
+    if (!err) $('postureState').textContent = '버튼이나 의자를 누르면 LED로 보냄';
   }));
   c.on('message', (t, payload) => {   // 토픽별로 나눠 처리
     if (client !== c) return;
@@ -341,6 +412,7 @@ function connect() {
       const m = parseSeat(raw);
       if (!m) return;
       seat = m.seat; lastAt = Date.now(); latency = m.t ? lastAt - m.t : null;
+      $('lastMsg').textContent = raw;
       showSeat();
     } else if (t === topics.posture && !postureSynced) {
       postureSynced = true;
@@ -364,7 +436,7 @@ addEventListener('pagehide', () => disconnect(false));
 setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보낸 쪽 시각 t 기준, 같은 기기면 정확)
   if (!lastAt) return;
   const ago = (Date.now() - lastAt) / 1000;
-  status.textContent = `센서 값 수신 · 마지막 ${ago < 1 ? '방금' : ago.toFixed(0) + '초 전'}` + (latency !== null && latency >= 0 ? ` · 지연 ${latency} ms` : '');
+  status.textContent = `마지막 수신 ${ago < 1 ? '방금' : ago.toFixed(0) + '초 전'}` + (latency !== null && latency >= 0 ? ` · 지연 ${latency} ms` : '');
 }, 250);
 
 const tmp = new THREE.Vector3();
