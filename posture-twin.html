@@ -100,7 +100,7 @@
         <h2>자세 표시등 · 발행 /posture → ESP32 LED</h2>
         <div class="row"><span class="pname" id="postureName">고르기 전</span><span class="swatch" id="ledSwatch" title="ESP32 LED가 낼 색"></span></div>
         <div class="btns wrap" id="postureBtns"></div>
-        <div class="sub">판정(칸 ③)을 만들기 전이라 자세를 손으로 고릅니다. 화면의 의자를 클릭하면 다음 자세로 넘어가고, 오른쪽 원이 LED 색입니다.</div>
+        <div class="sub">판정 기준을 시험하는 중이라 LED 자세는 손으로 고릅니다. 화면의 의자를 클릭하면 다음 자세로 넘어가고, 오른쪽 원이 LED 색입니다.</div>
         <div class="sub" id="postureState">연결 전 · 발행하지 않음</div>
       </div>
       <div class="card">
@@ -227,8 +227,8 @@ const resize = () => {
 };
 new ResizeObserver(resize).observe(view); resize();
 
-// MQTT: ESP32-S3(보드 없이 시험할 때는 제어판)가 보내는 {"seat":[①,②,③,④], "t": 밀리초}를 받아 값만 보여 준다.
-// 칸 ②: 원판별 값→색만 적용. 면 보간 · 중심점과 칸 ③ 자세 판정은 아직 추가하지 않는다.
+// MQTT: ESP32-S3(보드 없이 시험할 때는 제어판)가 보내는 {"seat":[①,②,③,④], "t": 밀리초}를 받아 보여 주고 자세를 판정한다.
+// 칸 ②: 원판별 값→색만 적용 (면 보간 · 중심점은 아직). 칸 ③: 판정 v1 (아래 JUDGE, 시행착오로 고치는 중).
 const $ = id => document.getElementById(id);
 const brokerUI = KhuBroker.mount($('broker'));
 const valueTags = [...view.querySelectorAll('.val')];
@@ -248,6 +248,16 @@ function parseSeat(raw) {
     if (!Array.isArray(d?.seat) || d.seat.length !== 4 || !d.seat.every(Number.isFinite)) return null;
     return { seat: d.seat.map(v => Math.max(0, Math.min(4095, Math.round(v)))), t: Number.isFinite(d.t) ? d.t : null };
   } catch { return null; }
+}
+// 칸 ③ 자세 판정 v1: 센서 압력값 기준. 1차 측정(12/1~2, 1kΩ) 자세별 범위 사이의 가운데 값이고, 시행마다 고친다.
+// learning/04-recording-distribution/check_judgment.py가 이 줄의 숫자를 그대로 읽어 오판을 센다.
+const JUDGE = { thighL: 2462, thighR: 2364, hipR: 1925 };
+function judgePosture([thighL, thighR, , hipR]) {
+  const lowL = thighL < JUDGE.thighL, lowR = thighR < JUDGE.thighR;
+  if (lowL && lowR) return 'empty';        // 두 허벅지가 다 낮으면 자리 비움
+  if (lowL !== lowR) return 'cross';       // 한쪽 허벅지만 낮으면 다리 꼬기 (올린 다리 쪽이 낮다)
+  if (hipR < JUDGE.hipR) return 'perch';   // 오른 엉덩이가 낮으면 걸터앉기
+  return 'good';
 }
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
 const POSTURES = [   // 색은 "오늘의 자세 시간" 범례와 같다
@@ -294,8 +304,8 @@ function setConn(text, live) {
 function showSeat() {
   updateDiscColors(seat);
   seat.forEach((v, i) => { nums[i].textContent = v; bars[i].style.width = (v / 4095 * 100) + '%'; valueTags[i].textContent = v; });
-  $('pose').textContent = '값 수신 중';
-  $('poseSub').textContent = '자동 판정은 아직 만드는 중 · 지금은 아래 자세 표시등에서 자세를 손으로 고릅니다';
+  $('pose').textContent = POSTURES.find(p => p.key === judgePosture(seat)).name;
+  $('poseSub').textContent = `판정 v1 · 왼 허벅지 < ${JUDGE.thighL} · 오른 허벅지 < ${JUDGE.thighR} · 오른 엉덩이 < ${JUDGE.hipR} · 값마다 바로 판정 (10초 유지는 아직)`;
 }
 function disconnect(notify = true) {
   const old = client; client = null;
