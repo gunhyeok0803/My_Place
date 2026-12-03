@@ -143,6 +143,9 @@
 | 브레드보드 배선 (1차, 수정 전) | [2026-11-17_hw-2-wiring-draft.jpg](2026-11-17_hw-2-wiring-draft.jpg) · [전체](2026-11-17_hw-2-overview-draft.jpg) | ✅ |
 | 브레드보드 배선 (2차, 전원 선 수정) | [2026-11-17_hw-2-wiring-draft2.jpg](2026-11-17_hw-2-wiring-draft2.jpg) · [옆](2026-11-17_hw-2-wiring-draft2-side.jpg) | ✅ |
 | 브레드보드 배선 (확인 완료) | `2026-11-22_hw-2-wiring.jpg` | ❌ 아직 없음 |
+| 방석 센서 · 4채널 출력 (11/22) | [의자 위](2026-11-22_hw-cushion-on-chair.webp) · [센서 4개](2026-11-22_hw-cushion-sensors.webp) · 출력 [1](2026-11-22_read-1.png) [2](2026-11-22_read-2.png) [3](2026-11-22_read-3.png) [4](2026-11-22_read-4.png) | ✅ |
+| 브레드보드 배선 (11/29 배치 변경 전 · 후) | [전](2026-11-29_hw-2-wiring-before.webp) · [전 가까이](2026-11-29_hw-2-wiring-before-close.webp) · [후](2026-11-29_hw-2-wiring-after.webp) · [방석 센서](2026-11-29_hw-cushion-sensors.webp) | ✅ |
+| 배선 그림 (Claude가 그린 것) | [11/17](2026-11-17_wiring-diagram-actual-board.png) · [11/22 ①](2026-11-22_wiring-diagram-map.png) · [11/22 ②](2026-11-22_wiring-diagram-row1-top.png) · [11/25 세로 배치안](2026-11-25_wiring-diagram-vertical.png) · [11/25 오른쪽 절반](2026-11-25_wiring-diagram-right-half.png) · [11/29 실제 선 색](2026-11-29_wiring-diagram-real-colors.png) · [11/29 전원 띠](2026-11-29_wiring-diagram-rails.png) | ✅ |
 | 방석 위치 표시 | `YYYY-MM-DD_hw-3-marks.jpg` | |
 | 센서 샌드위치 | `YYYY-MM-DD_hw-4-sandwich.jpg` | |
 | 방석 부착 | `YYYY-MM-DD_hw-5-mounted.jpg` | |
