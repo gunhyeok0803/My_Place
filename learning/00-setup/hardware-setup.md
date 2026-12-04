@@ -121,6 +121,8 @@
 2. 센서 꼬리와 연결부는 **방석 가장자리로** 빼서 테이프로 감아 둔다 — 앉았을 때 몸 아래에 오지 않게.
 3. 따로 덮개는 필요 없다 (방석이 덮개). 센서 면이 아래로 가게 방석을 의자에 올리고, 끈이 있으면 의자에 묶는다 (실물에 고정돼 있어야 한다 — 손에 들면 최종 1-B 0점).
 
+> **기록 (2026-12-04, 사진 기준):** 실제로는 센서 4개를 방석 아랫면에 테이프로 바로 붙이고, 네 개 전체를 덮는 투명 아크릴 판 한 장을 그 아래(방석과 의자 좌판 사이)에 대어 회색 테이프로 방석에 고정했다. 센서 꼬리와 연결부는 방석 뒤쪽 가장자리로 빼서 검정 테이프로 감았다. 빵판 · ESP32는 방석 뒤쪽, 등받이 앞 의자 위에 있다. 판정 2차 시행(12/4)부터 이 상태다 → [판정 시행착오 기록](../04-recording-distribution/judgment-trials.md)
+
 ### B3. 보드 · 배터리 고정 → 사진 `hw-6-board`
 
 1. 브레드보드 + ESP32 + 보조배터리를 의자 좌판 아래나 옆에 벨크로 · 케이블타이로 고정한다.
@@ -147,7 +149,7 @@
 | 브레드보드 배선 (11/29 배치 변경 전 · 후) | [전](2026-11-29_hw-2-wiring-before.webp) · [전 가까이](2026-11-29_hw-2-wiring-before-close.webp) · [후](2026-11-29_hw-2-wiring-after.webp) · [방석 센서](2026-11-29_hw-cushion-sensors.webp) | ✅ |
 | 배선 그림 (Claude가 그린 것) | [11/17](2026-11-17_wiring-diagram-actual-board.png) · [11/22 ①](2026-11-22_wiring-diagram-map.png) · [11/22 ②](2026-11-22_wiring-diagram-row1-top.png) · [11/25 세로 배치안](2026-11-25_wiring-diagram-vertical.png) · [11/25 오른쪽 절반](2026-11-25_wiring-diagram-right-half.png) · [11/29 실제 선 색](2026-11-29_wiring-diagram-real-colors.png) · [11/29 전원 띠](2026-11-29_wiring-diagram-rails.png) | ✅ |
 | 방석 위치 표시 | `YYYY-MM-DD_hw-3-marks.jpg` | |
-| 센서 샌드위치 | `YYYY-MM-DD_hw-4-sandwich.jpg` | |
-| 방석 부착 | `YYYY-MM-DD_hw-5-mounted.jpg` | |
+| 센서 샌드위치 (방석 아랫면 센서 4개 + 아크릴 판) | [2026-12-04_hw-4-sandwich.jpg](2026-12-04_hw-4-sandwich.jpg) | ✅ |
+| 방석 부착 (의자 위) | [2026-12-04_hw-5-mounted.jpg](2026-12-04_hw-5-mounted.jpg) | ✅ |
 | 보드 · 배터리 고정 | `YYYY-MM-DD_hw-6-board.jpg` | |
 | 최종 점검 | `YYYY-MM-DD_hw-7-final.jpg` | |
