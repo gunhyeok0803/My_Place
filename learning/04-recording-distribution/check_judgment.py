@@ -2,7 +2,8 @@
 # 실행: python learning/04-recording-distribution/check_judgment.py [--judge 왼허벅지,오른허벅지,오른엉덩이] <CSV> [<CSV> ...]
 # 기준값은 posture-twin.html의 `const JUDGE = {...}` 줄에서 읽는다 (숫자를 한 곳에서만 고치려고).
 # --judge를 주면 트윈 대신 그 후보 값으로 검사한다 (트윈에 넣기 전에 후보끼리 비교할 때).
-# 판정 규칙은 posture-twin.html의 judgePosture()와 같아야 한다.
+# 판정 규칙은 원래 값 규칙 v1 (12/6까지 트윈 judgePosture()). 지금 트윈의 비율 규칙 v3는 check_ratio.py로 검사한다.
+# 다리 꼬기는 왼 · 오른까지 맞아야 정답 (12/6 사용자 결정: 판정 · 채점 · LED · 알림 모두 왼 · 오른 고정).
 import csv
 import os
 import re
@@ -11,8 +12,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TWIN = os.path.join(HERE, "..", "..", "posture-twin.html")
 SENSORS = ["thighL", "thighR", "hipL", "hipR"]
-TRUTH = {"good": "good", "cross_left": "cross", "cross_right": "cross", "perch": "perch", "empty": "empty"}
-NAME = {"good": "바른 자세", "cross": "다리 꼬기", "perch": "걸터앉기", "empty": "자리 비움"}
+TRUTH = {"good": "good", "cross_left": "cross_left", "cross_right": "cross_right", "perch": "perch", "empty": "empty"}
+NAME = {"good": "바른 자세", "cross_left": "왼다리 꼬기", "cross_right": "오른다리 꼬기", "perch": "걸터앉기", "empty": "자리 비움"}
 HOLD = 50  # 0.2초 × 50 = 10초. plan.md "같은 상태가 약 10초 이어져야 상태 전환"
 
 args = sys.argv[1:]
@@ -23,8 +24,12 @@ if args[:1] == ["--judge"]:
 else:
     src = open(TWIN, encoding="utf-8").read()
     m = re.search(r"const JUDGE = \{ thighL: (\d+), thighR: (\d+), hipR: (\d+) \}", src)
-    values = [int(m[1]), int(m[2]), int(m[3])]
-    where = "트윈 JUDGE"
+    if m:
+        values = [int(m[1]), int(m[2]), int(m[3])]
+        where = "트윈 JUDGE"
+    else:   # 12/6부터 트윈은 비율 규칙 (check_ratio.py로 검사). 이 스크립트는 원래 값 규칙 v1으로 검사한다
+        values = [2462, 2364, 1925]
+        where = "v1 (트윈은 비율 규칙이라 check_ratio.py로 검사)"
 J = dict(zip(["thighL", "thighR", "hipR"], values))
 
 
@@ -32,8 +37,10 @@ def judge(v):
     low_l, low_r = v["thighL"] < J["thighL"], v["thighR"] < J["thighR"]
     if low_l and low_r:
         return "empty"
-    if low_l != low_r:
-        return "cross"
+    if low_l:
+        return "cross_left"    # 왼 허벅지만 낮으면 왼다리를 올린 것
+    if low_r:
+        return "cross_right"
     if v["hipR"] < J["hipR"]:
         return "perch"
     return "good"

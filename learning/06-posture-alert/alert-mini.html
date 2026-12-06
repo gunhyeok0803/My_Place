@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⑥ 나쁜 자세 알림 — 미니 프로젝트</title>
+<style>
+  body { margin: 0 auto; max-width: 560px; padding: 24px 16px; font-family: system-ui, sans-serif; line-height: 1.5; color: #111; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 14px; color: #666; margin: 0 0 8px; }
+  section { margin-bottom: 20px; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; }
+  #postures button.on { background: #111; color: #fff; border-color: #111; }
+  #help { color: #666; font-size: 14px; margin: 6px 0 0; }
+  #warning { padding: 14px 16px; margin-bottom: 10px; border-radius: 10px; background: #FF3B30; color: #fff; font-weight: 600; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+  dt { color: #666; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #log { margin: 0; padding: 10px 12px; min-height: 3em; background: #f4f4f5; border-radius: 8px; font: 13px/1.6 ui-monospace, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>나쁜 자세 알림 — 미니 프로젝트</h1>
+
+<section>
+  <h2>1. 알림 권한</h2>
+  <span id="perm"></span> <button id="askPerm" hidden>알림 허용 요청</button>
+  <p id="help"></p>
+</section>
+
+<section>
+  <h2>2. 판정 결과 (트윈의 judgePosture 대신 버튼)</h2>
+  <div id="postures"></div>
+</section>
+
+<section>
+  <h2>3. 상태</h2>
+  <div id="warning" hidden></div>
+  <dl>
+    <dt>나쁜 자세 전체 시간 (알림 시점)</dt><dd id="badTime">—</dd>
+    <dt>지금 자세 시간 (경고 문구)</dt><dd id="postureTime">—</dd>
+    <dt>다음 재알림까지</dt><dd id="nextIn">—</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>4. 기록</h2>
+  <pre id="log"></pre>
+</section>
+
+<script>
+const FIRST_ALERT_MS = 10 * 1000;   // 첫 알림: 나쁜 자세가 이만큼 이어지면 (시연 10초)
+const REPEAT_MS = 3 * 60 * 1000;    // 재알림: 마지막 알림부터 이만큼 지나면 (3분)
+const POSTURES = [                  // 트윈 judgePosture()의 결과 4가지와 같은 이름
+  { key: 'good', name: '바른 자세', bad: false },
+  { key: 'cross', name: '다리 꼬기', bad: true },
+  { key: 'perch', name: '걸터앉기', bad: true },
+  { key: 'empty', name: '자리 비움', bad: false },
+];
+const $ = id => document.getElementById(id);
+
+// ── 알림 로직: 판정 결과 이름 하나를 받는다. 트윈에서는 showSeat()가 0.2초마다 부르면 된다 ──
+let badSince = null;      // 나쁜 자세 전체: 처음 나온 시각 → 알림 시점을 정한다 (없으면 null)
+let badKey = null;        // 지금 나쁜 자세 종류 ('cross' 또는 'perch', 없으면 null)
+let postureSince = null;  // 지금 자세: 이 종류가 시작된 시각 → 경고 문구에 보인다 (없으면 null)
+let lastAlertAt = null;   // 마지막으로 알림을 띄운 시각 (없으면 null)
+function updateAlert(key) {
+  const now = Date.now();
+  const posture = POSTURES.find(p => p.key === key);
+  if (!posture.bad) {                       // 바른 자세 · 자리 비움 → 다 지우고 다음엔 0초부터
+    badSince = null;
+    badKey = null;
+    postureSince = null;
+    lastAlertAt = null;
+    $('warning').hidden = true;
+    return;
+  }
+  if (badSince === null) badSince = now;              // 처음 나왔을 때만 저장 (다리 꼬기 → 걸터앉기는 이어서 센다)
+  if (key !== badKey) { badKey = key; postureSince = now; }   // 종류가 바뀌면 지금 자세 시간만 0초부터
+  const badMs = now - badSince, postureMs = now - postureSince;
+  if (badMs < FIRST_ALERT_MS) return;                                  // 아직 10초가 안 됨 (전체 시간 기준)
+  const text = `${posture.name} 자세가 ${formatTime(postureMs)} 이어졌어요. 바르게 앉아 주세요.`;
+  $('warning').textContent = text;          // 화면 경고: 10초가 넘으면 늘 지금 자세 이름 · 지금 자세 시간으로 갱신 (권한과 상관없음)
+  $('warning').hidden = false;
+  if (lastAlertAt !== null && now - lastAlertAt < REPEAT_MS) return;   // 마지막 알림에서 3분이 안 됨
+  lastAlertAt = now;
+  alertUser(text, `지금 자세 ${posture.name} ${sec(postureMs)} · 나쁜 자세 전체 ${sec(badMs)}`);
+}
+
+function alertUser(text, detail) {          // 브라우저 알림 + 기록 (첫 알림 · 3분 재알림 때만)
+  let sent = '화면 경고만';
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const n = new Notification('나쁜 자세 알림', { body: text, tag: 'posture-alert', renotify: true });
+      n.onclick = () => { window.focus(); n.close(); };   // 알림을 누르면 이 탭으로 돌아온다
+      sent = '화면 경고 + 브라우저 알림';
+    } catch (e) {
+      sent = '화면 경고만 (브라우저 알림 실패: ' + e.message + ')';
+    }
+  }
+  log(`${sent} · ${detail} · 탭: ${document.hidden ? '뒤' : '앞'}`);
+}
+
+// ── 권한: 지원 안 함 · https/localhost 아님 · 허용 · 거부 · 아직 안 물어봄 ──
+function showPermission() {
+  const set = (label, help, canAsk = false) => {
+    $('perm').textContent = label;
+    $('help').textContent = help;
+    $('askPerm').hidden = !canAsk;
+  };
+  if (!('Notification' in window)) set('지원 안 함', '이 브라우저에는 알림 기능이 없어요. 화면 경고만 떠요.');
+  else if (!window.isSecureContext) set('쓸 수 없음', 'https나 localhost 주소로 열어야 알림을 쓸 수 있어요. 지금은 화면 경고만 떠요.');
+  else if (Notification.permission === 'granted') set('허용됨', '허용됐는데 알림 창이 안 뜨면 윈도우 설정 → 시스템 → 알림에서 브라우저가 켜져 있는지, 방해 금지가 꺼져 있는지 확인하세요.');
+  else if (Notification.permission === 'denied') set('거부됨', '페이지가 다시 물어볼 수 없어요. 주소창 왼쪽 아이콘 → 알림 → 허용으로 바꾸고 새로고침하세요. 그 전까지는 화면 경고만 떠요.');
+  else set('아직 안 물어봄', '버튼을 눌러야 브라우저가 허용 창을 띄워요.', true);
+}
+$('askPerm').onclick = async () => {        // 사용자가 버튼을 누른 순간에만 권한을 물을 수 있다
+  await Notification.requestPermission();
+  showPermission();
+};
+showPermission();
+
+// ── 판정 결과 흉내: 자세 버튼 4개 ──
+let current = 'empty';                      // 지금 누른 자세 (트윈에서는 judgePosture(seat)의 결과)
+$('postures').innerHTML = POSTURES.map(p => `<button data-key="${p.key}">${p.name}</button>`).join(' ');
+function choose(key) {
+  current = key;
+  document.querySelectorAll('#postures button').forEach(b => b.classList.toggle('on', b.dataset.key === key));
+}
+$('postures').onclick = e => { if (e.target.dataset.key) choose(e.target.dataset.key); };
+choose('empty');
+
+// ── 센서 흉내: 0.2초마다 지금 자세를 알림 로직에 넣는다 (탭이 뒤에 있으면 브라우저가 1초 이상으로 늦춘다) ──
+setInterval(() => {
+  updateAlert(current);
+  const now = Date.now();
+  $('badTime').textContent = badSince === null ? '—' : sec(now - badSince);
+  $('postureTime').textContent = postureSince === null ? '—' : sec(now - postureSince);
+  $('nextIn').textContent = lastAlertAt === null ? '—' : formatTime(Math.max(0, REPEAT_MS - (now - lastAlertAt)));
+}, 200);
+
+const sec = ms => (ms / 1000).toFixed(1) + '초';   // 표 · 기록용: 10.2초
+function formatTime(ms) {                           // 경고 문구용: 12초, 3분 5초
+  const s = Math.floor(ms / 1000);
+  return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`;
+}
+function log(msg) {
+  const t = new Date().toTimeString().slice(0, 8);   // 19:52:36
+  $('log').textContent = `${t}  ${msg}\n` + $('log').textContent;
+}
+document.addEventListener('visibilitychange', () => log(document.hidden ? '탭이 뒤로 감' : '탭이 앞으로 옴'));
+</script>
+</body>
+</html>

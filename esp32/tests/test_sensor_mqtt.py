@@ -65,14 +65,16 @@ class SensorMqttTests(unittest.TestCase):
         self.assertIs(client.callback, callback)
 
     def test_posture_colors(self):
-        self.assertEqual(self.m.posture_to_rgb("cross", brightness=1), (255, 64, 0))
+        self.assertEqual(self.m.posture_to_rgb("cross_left", brightness=1), (255, 64, 0))
+        self.assertEqual(self.m.posture_to_rgb("cross_right", brightness=1), (255, 64, 0))
         self.assertEqual(self.m.posture_to_rgb("good"), (0, 26, 0))      # 기본 밝기 0.1
         self.assertEqual(self.m.posture_to_rgb("empty"), (0, 0, 0))      # 자리 비움은 끔
 
     def test_parse_posture(self):
-        self.assertEqual(self.m.parse_posture(b'{"posture": "cross", "t": 1}'), "cross")
-        for bad in (b'{"posture": "sleep"}', b'{"posture": "lean"}', b'{"posture": ["lean"]}', b'{"yaw": 90}', b'not json', b'[1]', b'null'):
-            self.assertIsNone(self.m.parse_posture(bad), bad)   # 숙임은 12/2에 뺐다
+        self.assertEqual(self.m.parse_posture(b'{"posture": "cross_left", "t": 1}'), "cross_left")
+        self.assertEqual(self.m.parse_posture(b'{"posture": "cross_right", "t": 1}'), "cross_right")
+        for bad in (b'{"posture": "sleep"}', b'{"posture": "lean"}', b'{"posture": "cross"}', b'{"posture": ["lean"]}', b'{"yaw": 90}', b'not json', b'[1]', b'null'):
+            self.assertIsNone(self.m.parse_posture(bad), bad)   # 숙임은 12/2에 뺐고, 다리 꼬기는 12/6부터 왼 · 오른만
 
     def test_twin_sends_the_same_posture_keys(self):
         html = (SOURCE.parents[1] / "posture-twin.html").read_text(encoding="utf-8")

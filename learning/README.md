@@ -15,7 +15,7 @@
 | ③ 비율 + 기준값 판정 | 10주 (11/3~) | 시작 전 | [노트](03-ratio-judgment/README.md) |
 | ④ 측정 기록 · 분포 비교 | 11주 (11/10~) | 시작 전 | [노트](04-recording-distribution/README.md) |
 | ⑤ 깜빡임 방지 · 센서 확인 | 11주 (11/10~) | 시작 전 | [노트](05-debounce-sensor-check/README.md) |
-| ⑥ 나쁜 자세 알림 | 12주 (11/17~) | 시작 전 | [노트](06-posture-alert/README.md) |
+| ⑥ 나쁜 자세 알림 | 12주 (11/17~) | 진행 중 | [노트](06-posture-alert/README.md) |
 | ⑦ 오늘의 자세 시간 | 12주 (11/17~) | 시작 전 | [노트](07-daily-posture-time/README.md) |
 | ⑧ MQTT 재연결 | 13주 (11/24~) | 시작 전 | [노트](08-mqtt-reconnect/README.md) |
 

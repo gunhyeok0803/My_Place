@@ -176,8 +176,8 @@
       <div class="step"><div class="shot"><span class="ico">◉</span><div id="postureBtns"></div></div><h3>LED · 트윈</h3><p id="postureState">연결 전</p></div>
     </div>
   </section>
-  <section class="block rules" id="judge"><div><h2>자세 4가지를<br>방석 압력으로 가려요</h2></div>
-    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>왼 허벅지</span><b id="jThighL">—</b></div><div class="r"><span>오른 허벅지</span><b id="jThighR">—</b></div><div class="r"><span>오른 엉덩이</span><b id="jHipR">—</b></div></div>
+  <section class="block rules" id="judge"><div><h2>자세 5가지를<br>방석 압력으로 가려요</h2></div>
+    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움: 가장 큰 센서 &lt;</span><b id="jTop">—</b></div><div class="r"><span>왼다리 꼬기: 좌우 비율 &lt;</span><b id="jLRl">—</b></div><div class="r"><span>오른다리 꼬기: 좌우 비율 &gt;</span><b id="jLRr">—</b></div><div class="r"><span>걸터앉기: 앞뒤 비율 &gt;</span><b id="jFB">—</b></div></div>
   </section>
   <section class="block member"><div class="mcard"><span class="w">부적절한 자세 알림</span><b>— / 3:00</b></div>
     <div><h3>부적절한 자세가 3분 이어지면 알려요</h3><div class="cta"><a class="btn carbon lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 →</a></div></div>
@@ -296,7 +296,7 @@ const resize = () => {
 new ResizeObserver(resize).observe(view); resize();
 
 // MQTT: ESP32-S3(보드 없이 시험할 때는 제어판)가 보내는 {"seat":[①,②,③,④], "t": 밀리초}를 받아 보여 주고 자세를 판정한다.
-// 칸 ②: 원판별 값→색만 적용 (면 보간 · 중심점은 아직). 칸 ③: 판정 v1 (아래 JUDGE, 시행착오로 고치는 중).
+// 칸 ②: 원판별 값→색만 적용 (면 보간 · 중심점은 아직). 칸 ③: 판정 v3 = 비율 규칙 (아래 JUDGE, 12/6 1 · 2 · 3차 시험 → judgment-trials.md).
 const $ = id => document.getElementById(id);
 const brokerUI = KhuBroker.mount($('broker'));
 const valueTags = [...view.querySelectorAll('.val')];
@@ -317,21 +317,26 @@ function parseSeat(raw) {
     return { seat: d.seat.map(v => Math.max(0, Math.min(4095, Math.round(v)))), t: Number.isFinite(d.t) ? d.t : null };
   } catch { return null; }
 }
-// 칸 ③ 자세 판정 v1: 센서 압력값 기준. 1차 측정(12/1~2, 1kΩ) 자세별 범위 사이의 가운데 값이고, 시행마다 고친다.
-// learning/04-recording-distribution/check_judgment.py가 이 줄의 숫자를 그대로 읽어 오판을 센다.
-const JUDGE = { thighL: 2462, thighR: 2364, hipR: 1925 };
-function judgePosture([thighL, thighR, , hipR]) {
-  const lowL = thighL < JUDGE.thighL, lowR = thighR < JUDGE.thighR;
-  if (lowL && lowR) return 'empty';        // 두 허벅지가 다 낮으면 자리 비움
-  if (lowL !== lowR) return 'cross';       // 한쪽 허벅지만 낮으면 다리 꼬기 (올린 다리 쪽이 낮다)
-  if (hipR < JUDGE.hipR) return 'perch';   // 오른 엉덩이가 낮으면 걸터앉기
+// 칸 ③ 자세 판정 v3 (비율 규칙): 기준값은 1차 회차 평균 범위 사이 가운데로 만들고, 처음 보는 2 · 3차로 시험했다.
+// learning/04-recording-distribution/check_ratio.py · judgment-viz.html이 이 줄의 숫자를 그대로 읽어 오판을 센다.
+// 다리 꼬기는 왼 · 오른을 따로 판정한다 (12/6 사용자 결정: 자세 목록 · 기록 · 채점 · LED · 알림 모두 왼 · 오른 고정).
+const JUDGE = { top: 2304, lrLow: 0.362, lrHigh: 0.608, fb: 0.658 };
+function judgePosture([thighL, thighR, hipL, hipR]) {
+  if (Math.max(thighL, thighR, hipL, hipR) < JUDGE.top) return 'empty';   // 가장 큰 센서도 약하면 자리 비움 (앉으면 허벅지 하나는 꼭 세게 눌린다)
+  const thighs = thighL + thighR;
+  const lr = thighs ? thighL / thighs : 0.5;                       // 좌우: 왼 허벅지 몫 (바른 자세 약 0.48)
+  if (lr < JUDGE.lrLow) return 'cross_left';                       // 왼다리를 올리면 왼 허벅지가 떠서 왼쪽 몫이 작다
+  if (lr > JUDGE.lrHigh) return 'cross_right';                     // 오른다리를 올리면 오른 허벅지가 떠서 왼쪽 몫이 크다
+  const fb = thighs / (thighs + hipL + hipR);                      // 앞뒤: 허벅지 몫 (바른 자세 약 0.55)
+  if (fb > JUDGE.fb) return 'perch';                               // 무게가 허벅지 쪽으로 쏠리면 걸터앉기
   return 'good';
 }
-$('jThighL').textContent = JUDGE.thighL; $('jThighR').textContent = JUDGE.thighR; $('jHipR').textContent = JUDGE.hipR;   // 판정 기준 표에 표시
+$('jTop').textContent = JUDGE.top; $('jLRl').textContent = JUDGE.lrLow; $('jLRr').textContent = JUDGE.lrHigh; $('jFB').textContent = JUDGE.fb;   // 판정 기준 표에 표시
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
 const POSTURES = [   // 색 = ESP32 LED 색
   { key: 'good', name: '바른 자세', color: '#30D158' },
-  { key: 'cross', name: '다리 꼬기', color: '#FF9F0A' },
+  { key: 'cross_left', name: '왼다리 꼬기', color: '#FF9F0A' },    // 왼 · 오른 LED 색은 같은 주황
+  { key: 'cross_right', name: '오른다리 꼬기', color: '#FF9F0A' },
   { key: 'perch', name: '걸터앉기', color: '#BF5AF2' },
   { key: 'empty', name: '자리 비움', color: '#2C2C30' },   // LED 끔
 ];

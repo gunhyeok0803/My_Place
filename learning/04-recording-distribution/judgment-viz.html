@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판정 데이터 — 1 · 2 · 3차</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+  /* 트윈(posture-twin.html)과 같은 Superpower 토큰 (Refero DESIGN.md) */
+  :root {
+    --color-sunrise-coral: #fc5f2b; --color-coral-glow: #ff8b64;
+    --color-carbon-black: #18181b; --color-zinc-gray: #71717a; --color-ash-gray: #a1a1aa;
+    --color-mist-gray: #e4e4e7; --color-fog-gray: #f4f4f5; --color-paper-white: #ffffff;
+    --font-nb-international-pro: 'NB International Pro', 'Inter Tight', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-nb-international-mono-pro: 'NB International Mono Pro', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --text-caption: 11px; --text-body: 15px; --text-body-lg: 17px; --text-heading-sm: 22px; --text-heading: 30px; --text-heading-lg: 45px;
+    --page-max-width: 1200px; --section-gap: 75px; --card-padding: 19px; --element-gap: 11px;
+    --radius-cards: 15px; --radius-pills: 9999px; --radius-smallcards: 5px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--color-paper-white); color: var(--color-carbon-black); font-family: var(--font-nb-international-pro); font-size: var(--text-body); line-height: 1.5; letter-spacing: -.005em; }
+  a { color: inherit; }
+  button { font: inherit; letter-spacing: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  .mono { font-family: var(--font-nb-international-mono-pro); font-size: var(--text-caption); letter-spacing: -.006em; }
+  .wrap { width: min(var(--page-max-width), calc(100% - 48px)); margin: 0 auto; }
+
+  /* 안내 띠 */
+  .ann { height: 40px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 13px; color: var(--color-zinc-gray); }
+  .ann a { text-decoration: none; }
+
+  /* 머리: 트윈 첫 화면의 검은 카드 · 아래 meta 줄을 줄여 쓴다 */
+  .head { margin: 0 8px; border-radius: var(--radius-cards); background: var(--color-carbon-black); color: var(--color-paper-white); padding: 48px 40px 32px; }
+  .head .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .head h1 { font-size: var(--text-heading-lg); line-height: 1.13; letter-spacing: -.015em; font-weight: 400; margin-top: 14px; max-width: 760px; }
+  .head p { color: rgba(255, 255, 255, .6); margin-top: 12px; max-width: 640px; }
+  .head .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-top: 48px; }
+  .meta { display: flex; flex-wrap: wrap; row-gap: 16px; }
+  .meta div { padding: 0 24px; border-left: 1px solid rgba(255, 255, 255, .2); font-size: 13px; }
+  .meta div:first-child { padding-left: 0; border-left: 0; }
+  .meta b { display: block; font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; margin-top: 2px; }
+  .meta span.s { display: block; color: rgba(255, 255, 255, .5); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pills button { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-pills); white-space: nowrap; }
+  .head .pills button { background: rgba(255, 255, 255, .12); color: var(--color-paper-white); }
+  .head .pills button.on { background: var(--color-paper-white); color: var(--color-carbon-black); }
+  .pills.light button { border: 1px solid var(--color-mist-gray); background: var(--color-paper-white); }
+  .pills.light button.on { background: var(--color-carbon-black); border-color: var(--color-carbon-black); color: var(--color-paper-white); }
+
+  /* 아래 구역 */
+  section.block { padding-top: var(--section-gap); }
+  h2 { font-size: var(--text-heading-lg); line-height: 1.13; letter-spacing: -.015em; font-weight: 400; }
+  .lead { color: var(--color-zinc-gray); margin-top: 12px; max-width: 680px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 24px; font-size: 13px; color: var(--color-zinc-gray); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend svg { display: block; }
+  .chart { margin-top: 24px; }
+  .chart figure, .chart svg { max-width: 100%; }
+  .step { display: grid; grid-template-columns: 280px 1fr; gap: 48px; align-items: center; padding: 28px 0; border-top: 1px solid var(--color-mist-gray); }
+  .step:first-of-type { margin-top: 32px; }
+  .step .k { font-size: 13px; color: var(--color-zinc-gray); }
+  .step h3 { font-size: var(--text-body-lg); line-height: 1.4; letter-spacing: -.009em; font-weight: 400; margin-top: 4px; }
+  .step p { color: var(--color-zinc-gray); font-size: 13px; margin-top: 6px; }
+  .step b.v { display: block; font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; margin-top: 14px; }
+  .step .chart { margin-top: 0; }
+  .count { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 32px; }
+  .count div { border-top: 1px solid var(--color-mist-gray); padding-top: 14px; }
+  .count .k { font-size: 13px; color: var(--color-zinc-gray); }
+  .count b { display: block; font-size: var(--text-heading); font-weight: 400; letter-spacing: -.013em; line-height: 1.2; margin-top: 6px; }
+  .count p { font-size: 13px; color: var(--color-zinc-gray); margin-top: 6px; }
+  .between { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+
+  /* 숫자 표 (트윈 .vals 줄 모양) */
+  details { margin-top: var(--section-gap); border-top: 1px solid var(--color-mist-gray); }
+  summary { cursor: pointer; padding: 18px 0; font-size: var(--text-body-lg); letter-spacing: -.009em; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; margin-bottom: 8px; }
+  th, td { text-align: right; padding: 10px 8px; border-top: 1px solid var(--color-mist-gray); }
+  th { color: var(--color-zinc-gray); font-weight: 400; }
+  th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+
+  /* 자료 · 참고 */
+  .foot { margin-top: var(--section-gap); background: var(--color-fog-gray); padding: 40px 0 48px; font-size: 13px; }
+  .foot h4 { font-size: var(--text-heading-sm); line-height: 1.25; letter-spacing: -.012em; font-weight: 400; }
+  .foot .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 16px; }
+  .foot .cols div > span { display: block; color: var(--color-zinc-gray); margin-bottom: 6px; }
+  .foot li { list-style: none; padding: 3px 0; }
+
+  @media (max-width: 960px) {
+    .head { padding: 32px 24px 24px; }
+    .step { grid-template-columns: 1fr; gap: 16px; }
+    .count { grid-template-columns: 1fr 1fr; }
+    .foot .cols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="ann"><a href="../../posture-twin.html">← 트윈</a><span id="status">불러오는 중…</span></div>
+
+<header class="head">
+  <div class="check">✓ <span>칸 ④ · 판정 데이터</span></div>
+  <h1 id="title">기록 3일, 0.2초 값으로 본 판정</h1>
+  <p>0.2초마다 읽은 센서 4개 값 하나하나에 지금 트윈 판정(비율 규칙 v3)을 돌려, 기록할 때 앉았던 자세와 맞는지 봤어요. 트윈 판정처럼 다리 꼬기는 왼 · 오른까지 맞아야 정답이에요.</p>
+  <div class="row">
+    <div class="meta" id="kpi"></div>
+    <div class="pills" id="dayPills" aria-label="보는 시행"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="block">
+    <h2>1 · 2 · 3차는<br>기록한 날이에요</h2>
+    <p class="lead">날마다 자세를 하나씩 정해 30초씩 앉고, 그동안 0.2초마다 센서 4개를 한꺼번에 읽었어요. 판정과 오판은 이렇게 읽은 0.2초 값 하나하나를 세요.</p>
+    <div class="count" id="count"></div>
+  </section>
+
+  <section class="block">
+    <h2>자세마다 방석이<br>눌리는 모양</h2>
+    <p class="lead">고른 시행의 0.2초 값 평균이에요. 위가 허벅지(방석 앞), 아래가 엉덩이(뒤)이고, 진할수록 세게 눌렸어요.</p>
+    <div class="chart" id="mapChart"></div>
+  </section>
+
+  <section class="block">
+    <h2>판정은 위에서부터<br>세 번 걸러요</h2>
+    <p class="lead">앞 단계에서 걸린 값은 다음 단계로 가지 않아요. 그래서 단계마다 그 단계에 오는 자세만 그렸어요.</p>
+    <div class="legend" id="stepLegend"></div>
+    <div id="steps"></div>
+  </section>
+
+  <section class="block">
+    <h2>눌리는 힘이<br>전체로 약해지면</h2>
+    <p class="lead">센서 4개에 같은 배율을 곱해 다시 판정했어요. 앉는 힘 · 옷 · 받침이 달라 값이 전부 줄어드는 경우예요.</p>
+    <div class="step">
+      <div>
+        <div class="k">배율 × 1 = 기록 그대로</div>
+        <h3>비율은 4개가 같이 줄어도 그대로라 v3가 덜 흔들려요</h3>
+        <p>다만 자리 비움은 원래 값(가장 큰 센서)으로 가려서, 많이 약해지면 v3도 앉은 자세를 자리 비움으로 봐요.</p>
+        <b class="v" id="robustNote">—</b>
+      </div>
+      <div>
+        <div class="legend" style="margin-top:0">
+          <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#fc5f2b" stroke-width="2"/></svg>v3 비율 규칙 (지금 트윈)</span>
+          <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#71717a" stroke-width="2" stroke-dasharray="4 3"/></svg>v1 원래 값 규칙 (12/6까지)</span>
+        </div>
+        <div class="chart" id="robustChart"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="between">
+      <div><h2>센서 4개<br>시간 그래프</h2>
+        <p class="lead">회차(30초)를 기록한 순서대로 이어 붙였어요. 점선은 자리 비움 기준값이에요.</p></div>
+      <div class="pills light" id="tsPills" aria-label="시간 그래프 시행"></div>
+    </div>
+    <div class="chart" id="tsChart"></div>
+  </section>
+
+  <details>
+    <summary>숫자로 보기</summary>
+    <table id="table"></table>
+  </details>
+</div>
+
+<div class="foot"><div class="wrap"><h4>자료 · 참고</h4>
+  <div class="cols">
+    <div><span>이 폴더의 파일</span><ul>
+      <li><a href="2026-12-02_1st-test_1k.csv">2026-12-02_1st-test_1k.csv</a> · 1차, 받침 없음</li>
+      <li><a href="2026-12-04_trial2.csv">2026-12-04_trial2.csv</a> · 2차, 아크릴 받침</li>
+      <li><a href="2026-12-06_trial3.csv">2026-12-06_trial3.csv</a> · 3차, 아크릴 받침</li>
+      <li><a href="check_ratio.py">check_ratio.py</a> · 같은 오판 수를 파이썬으로 계산</li>
+      <li><a href="judgment-trials.md">judgment-trials.md</a> · 시행 기록 · 기준값을 만든 방법</li>
+    </ul></div>
+    <div><span>그림 방식</span><ul>
+      <li>자세별 방석 지도: Lee · Jiang, <a href="https://doi.org/10.3390/engproc2025108039" target="_blank" rel="noopener">Smart Cushion System Based on Machine Learning and Pressure Sensing</a>, Eng. Proc. 108(1) 39, 2025 (FSR406 9개 · 자세별 히트맵)</li>
+      <li>단계별 점 그림 · 시간 그래프: <a href="https://observablehq.com/plot/" target="_blank" rel="noopener">Observable Plot</a> 0.6 (ISC 라이선스) 공식 예제 — dot · rule · cell · facet · tip</li>
+    </ul></div>
+  </div>
+</div></div>
+
+<script type="module">
+// Observable Plot: 공식 문서(Getting started)의 ESM + CDN 방식
+import * as Plot from 'https://esm.sh/@observablehq/plot@0.6';
+
+// ── 데이터 파일 · 자세 · 센서 · 기준값 ──
+const DAYS = [
+  { key: 'd1', name: '1차', date: '12/2', note: '받침 없음', file: '2026-12-02_1st-test_1k.csv', symbol: 'circle' },
+  { key: 'd2', name: '2차', date: '12/4', note: '아크릴 받침', file: '2026-12-04_trial2.csv', symbol: 'square' },
+  { key: 'd3', name: '3차', date: '12/6', note: '아크릴 받침', file: '2026-12-06_trial3.csv', symbol: 'diamond' },
+];
+const POSTURES = [   // 1차의 lean(숙임)은 12/2에 뺀 자세라 읽지 않는다
+  { key: 'good', name: '바른 자세' }, { key: 'cross_left', name: '왼다리 꼬기' }, { key: 'cross_right', name: '오른다리 꼬기' },
+  { key: 'perch', name: '걸터앉기' }, { key: 'empty', name: '자리 비움' },
+];
+const PNAME = Object.fromEntries(POSTURES.map(p => [p.key, p.name]));
+const SENSORS = [   // CSV 순서 = 보드 PINS [1, 7, 3, 5]
+  { key: 'thighL', name: '왼 허벅지', side: '왼쪽', row: '허벅지' }, { key: 'thighR', name: '오른 허벅지', side: '오른쪽', row: '허벅지' },
+  { key: 'hipL', name: '왼 엉덩이', side: '왼쪽', row: '엉덩이' }, { key: 'hipR', name: '오른 엉덩이', side: '오른쪽', row: '엉덩이' },
+];
+const V1 = { thighL: 2462, thighR: 2364, hipR: 1925 };                 // 원래 값 규칙 (12/6까지 트윈)
+let V3 = { top: 2304, lrLow: 0.362, lrHigh: 0.608, fb: 0.658 };       // 비율 규칙 = 트윈 JUDGE (트윈에서 다시 읽는다)
+const LONG = 50;                                                      // 10초 = 0.2초 × 50개
+const C = { coral: '#fc5f2b', carbon: '#18181b', zinc: '#71717a', ash: '#a1a1aa', mist: '#e4e4e7', fog: '#f4f4f5', white: '#ffffff' };
+const STYLE = { background: 'transparent', color: C.carbon, fontFamily: 'var(--font-nb-international-pro)', fontSize: '11px', overflow: 'visible' };
+const $ = id => document.getElementById(id);
+
+// ── 판정 (트윈 judgePosture() · check_ratio.py와 같다: 다리 꼬기는 왼 · 오른을 따로 판정한다) ──
+function features([tl, tr, hl, hr]) {
+  const t = tl + tr, total = t + hl + hr;
+  return { top: Math.max(tl, tr, hl, hr), lr: t ? tl / t : 0.5, fb: total ? t / total : 0 };
+}
+function judge3(v, J = V3) {   // = 트윈 judgePosture()
+  const f = features(v);
+  if (f.top < J.top) return 'empty';           // ① 가장 큰 센서도 약하면 자리 비움
+  if (f.lr < J.lrLow) return 'cross_left';     // ② 왼 허벅지 몫이 작으면 왼다리 꼬기
+  if (f.lr > J.lrHigh) return 'cross_right';   //    크면 오른다리 꼬기
+  if (f.fb > J.fb) return 'perch';             // ③ 허벅지 몫이 크면 걸터앉기
+  return 'good';
+}
+function judge1([tl, tr, , hr], J = V1) {   // 원래 값 규칙: 낮은 허벅지 쪽으로 왼 · 오른을 나눈다
+  const lowL = tl < J.thighL, lowR = tr < J.thighR;
+  if (lowL && lowR) return 'empty';
+  if (lowL) return 'cross_left';
+  if (lowR) return 'cross_right';
+  if (hr < J.hipR) return 'perch';
+  return 'good';
+}
+const stepOf = r => r.label === 'empty' || r.j3 === 'empty' ? 'top'                  // v3가 틀린 값이 어느 단계에서 틀렸나
+  : r.label.startsWith('cross') || r.j3.startsWith('cross') ? 'lr' : 'fb';
+
+// ── CSV → 줄마다 { day, label, take, i, v, f, j3, j1 } ──
+function parseCSV(text, day) {
+  const lines = text.trim().split(/\r?\n/), head = lines[0].split(',');
+  const at = SENSORS.map(s => head.indexOf(s.key)), iL = head.indexOf('label'), iT = head.indexOf('take');
+  const rows = [];
+  for (const line of lines.slice(1)) {
+    const c = line.split(',');
+    if (!PNAME[c[iL]]) continue;
+    const v = at.map(i => +c[i]);
+    rows.push({ day, label: c[iL], take: +c[iT], i: rows.length, v, f: features(v), j3: judge3(v), j1: judge1(v) });
+  }
+  return rows;
+}
+
+// 오판 수 · 10초 넘게 이어진 오판이 있던 회차 수 (check_ratio.py check()와 같다)
+function check(rows, judged) {
+  let wrong = 0, longTakes = 0, run = 0, best = 0, prev = null;
+  for (const r of rows) {
+    const key = r.day.key + r.label + r.take;
+    if (key !== prev) { if (best >= LONG) longTakes++; run = best = 0; prev = key; }
+    if (judged(r) !== r.label) { wrong++; best = Math.max(best, ++run); } else run = 0;
+  }
+  if (best >= LONG) longTakes++;
+  return { wrong, total: rows.length, longTakes };
+}
+const pct = (a, b) => (b ? a / b * 100 : 0).toFixed(1) + '%';
+const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
+function quantile(xs, q) { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(q * (s.length - 1))]; }
+
+// ── 상태 ──
+let sel = new Set(['d1', 'd2', 'd3']);   // 머리 버튼: 보는 시행
+let tsDay = 'd3';                        // 시간 그래프 시행
+const loaded = () => DAYS.filter(d => d.rows);
+const shown = () => loaded().filter(d => sel.has(d.key));
+const rowsOf = days => days.flatMap(d => d.rows);
+const width = el => Math.max(320, el.clientWidth);
+
+// ── 몇 번 쟀나: 시행 → 회차 → 0.2초 값 → 센서 값 ──
+function drawCount() {
+  const days = loaded(), all = rowsOf(days);
+  const takes = d => new Set(d.rows.map(r => r.label + r.take)).size;
+  const perTake = Math.round(all.length / days.reduce((s, d) => s + takes(d), 0));
+  const takeText = days.map(d => `${d.name} ${takes(d)}번`).join(' · ');
+  $('title').textContent = `기록 ${days.length}일, 0.2초 값 ${all.length}개로 본 판정`;
+  $('count').innerHTML = [
+    ['시행 (기록한 날)', `${days.length}일`, days.map(d => d.date).join(' · ')],
+    ['회차 (3일 동안 30초씩 앉은 횟수)', `${days.reduce((s, d) => s + takes(d), 0)}번`, `${takeText}<br>자세 5개 × ${days.map(d => takes(d) / POSTURES.length).join(' · ')}번`],
+    ['× 회차 1번에 읽은 횟수', `${perTake}번`, '30초 동안 0.2초마다 한 번'],
+    ['= 0.2초 값', `${all.length}개`, '판정 · 오판을 세는 단위'],
+    ['× 센서 4개', `${all.length * 4}개`, `센서 값 (회차마다 ${perTake * 4}개)`],
+  ].map(([k, b, p]) => `<div><div class="k">${k}</div><b>${b}</b><p>${p}</p></div>`).join('');
+}
+
+// ── 머리: 시행별 오판 ──
+function drawKpi() {
+  $('kpi').innerHTML = loaded().map(d => {
+    const a = check(d.rows, r => r.j3), b = check(d.rows, r => r.j1);
+    return `<div>${d.name} ${d.date} · ${d.note}<b>${a.wrong} / ${a.total}</b>`
+      + `<span class="s">틀린 0.2초 값 / 전체 · ${pct(a.wrong, a.total)}</span>`
+      + `<span class="s">10초 넘게 이어진 오판 ${a.longTakes}회 · v1이면 ${b.wrong}개</span></div>`;
+  }).join('');
+}
+
+// ── 1. 자세별 방석 지도: Plot.cell + Plot.text (공식 cell 예제), fx = 자세 ──
+function drawMap() {
+  const rows = rowsOf(shown()), data = [];
+  for (const p of POSTURES) {
+    const rs = rows.filter(r => r.label === p.key);
+    if (!rs.length) continue;
+    SENSORS.forEach((s, i) => data.push({ posture: p.name, side: s.side, row: s.row, sensor: s.name, mean: mean(rs.map(r => r.v[i])) }));
+  }
+  const el = $('mapChart');
+  el.replaceChildren(Plot.plot({
+    width: width(el), height: 230, marginTop: 28, marginLeft: 52, style: STYLE, padding: 0,
+    fx: { domain: POSTURES.map(p => p.name), label: null, padding: 0.12, axis: 'top', tickSize: 0 },
+    x: { domain: ['왼쪽', '오른쪽'], label: null, tickSize: 0 },
+    y: { domain: ['허벅지', '엉덩이'], label: null, tickSize: 0 },
+    color: { type: 'linear', domain: [0, 4095], range: [C.fog, C.coral], legend: true, label: '평균 ADC (0~4095)', width: 260, style: STYLE },
+    marks: [
+      Plot.cell(data, { x: 'side', y: 'row', fx: 'posture', fill: 'mean', inset: 2, rx: 5,
+        channels: { 센서: 'sensor' }, tip: { format: { 센서: true, fill: d => Math.round(d), x: false, y: false, fx: true } } }),
+      Plot.text(data, { x: 'side', y: 'row', fx: 'posture', text: d => Math.round(d.mean), fill: C.carbon, fontSize: 13 }),
+    ],
+  }));
+}
+
+// ── 2. 판정 3단계: 점 그림 (공식 dot 예제의 ruleY 범위 + dot, 트렐리스 점 그림) ──
+const STEPS = [
+  { key: 'top', no: '①', title: '자리 비움', rule: '가장 큰 센서 < 기준값', axis: '가장 큰 센서 (ADC) →', domain: [0, 4095], fmt: d => Math.round(d),
+    postures: ['good', 'cross_left', 'cross_right', 'perch', 'empty'], cuts: () => [{ x: V3.top, text: `← 자리 비움 · ${V3.top}`, anchor: 'end' }],
+    note: '사람이 없어도 값이 0까지 안 떨어지고 날마다 달라져서, 합 대신 가장 센 센서 하나로 봐요.' },
+  { key: 'lr', no: '②', title: '다리 꼬기', rule: '좌우 = 왼 허벅지 ÷ (왼 + 오른)', axis: '좌우 비율 →', domain: [0, 1], fmt: d => d.toFixed(3),
+    postures: ['good', 'cross_left', 'cross_right', 'perch'],
+    cuts: () => [{ x: V3.lrLow, text: `← 왼다리 꼬기 · ${V3.lrLow}`, anchor: 'end' }, { x: V3.lrHigh, text: `${V3.lrHigh} · 오른다리 꼬기 →`, anchor: 'start' }],
+    note: '다리를 올린 쪽 허벅지가 떠서 그쪽 몫이 작아져요.' },
+  { key: 'fb', no: '③', title: '걸터앉기', rule: '앞뒤 = 허벅지 둘 ÷ 4개 합', axis: '앞뒤 비율 →', domain: [0, 1], fmt: d => d.toFixed(3),
+    postures: ['good', 'perch'], cuts: () => [{ x: V3.fb, text: `${V3.fb} · 걸터앉기 →`, anchor: 'start' }],
+    note: '엉덩이가 앞으로 나와 허벅지 쪽에 무게가 실려요.' },
+];
+function symbolSvg(symbol) {
+  const shape = { circle: '<circle cx="6" cy="6" r="4.5"/>', square: '<rect x="2" y="2" width="8" height="8"/>', diamond: '<path d="M6 0.5 11.5 6 6 11.5 0.5 6z"/>' }[symbol];
+  return `<svg width="12" height="12" fill="${C.carbon}">${shape}</svg>`;
+}
+function drawLegend() {
+  $('stepLegend').innerHTML = shown().map(d => `<span>${symbolSvg(d.symbol)}${d.name}</span>`).join('')
+    + `<span>점 하나 = 회차 1번 (30초, 0.2초 값 150개) 평균</span>`
+    + `<span><svg width="22" height="10"><line x1="3" y1="5" x2="19" y2="5" stroke="${C.ash}" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/></svg>0.2초 값 5~95%</span>`
+    + `<span><svg width="10" height="10"><circle cx="5" cy="5" r="3" fill="${C.coral}"/></svg>v3가 틀린 0.2초 값</span>`
+    + `<span><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="${C.carbon}" stroke-width="1.5"/></svg>트윈 기준값</span>`;
+}
+function drawSteps() {
+  const days = shown(), rows = rowsOf(days);
+  const off = new Map(days.map((d, i) => [d.key, (i - (days.length - 1) / 2) * 0.24]));   // 같은 자세 줄 안에서 시행마다 조금씩 내린다
+  $('steps').replaceChildren(...STEPS.map(s => {
+    const idx = new Map(s.postures.map((p, i) => [p, i]));
+    const ranges = [], means = [];
+    for (const d of days) for (const p of s.postures) {
+      const rs = d.rows.filter(r => r.label === p);
+      if (!rs.length) continue;
+      const y = idx.get(p) + off.get(d.key), xs = rs.map(r => r.f[s.key]);
+      ranges.push({ y, lo: quantile(xs, 0.05), hi: quantile(xs, 0.95) });
+      for (const t of [...new Set(rs.map(r => r.take))]) {
+        const tr = rs.filter(r => r.take === t);
+        means.push({ y, x: mean(tr.map(r => r.f[s.key])), day: d.name, posture: PNAME[p], take: `${t}회` });
+      }
+    }
+    const wrongs = rows.filter(r => r.j3 !== r.label && stepOf(r) === s.key && idx.has(r.label))
+      .map(r => ({ y: idx.get(r.label) + off.get(r.day.key), x: r.f[s.key], day: r.day.name, posture: PNAME[r.label], judged: PNAME[r.j3], take: `${r.take}회` }));
+    const nWrong = rows.filter(r => r.j3 !== r.label && stepOf(r) === s.key).length;
+
+    const box = document.createElement('div');
+    box.className = 'step';
+    box.innerHTML = `<div><div class="k">${s.no} ${s.title}</div><h3>${s.rule}</h3><p>${s.note}</p>`
+      + `<b class="v">${s.cuts().map(c => c.x).join(' ~ ')}</b><p>이 단계에서 틀린 0.2초 값 ${nWrong}개 / ${rows.length}개</p></div><div class="chart"></div>`;
+    const el = box.querySelector('.chart');
+    requestAnimationFrame(() => el.replaceChildren(Plot.plot({
+      width: width(el), height: 56 + s.postures.length * 46, marginTop: 30, marginBottom: 42, marginLeft: 92, marginRight: 16, style: STYLE,
+      x: { domain: s.domain, label: s.axis, labelOffset: 36, grid: true },
+      y: { domain: [-0.5, s.postures.length - 0.5], reverse: true, ticks: s.postures.map((_, i) => i), tickFormat: i => PNAME[s.postures[i]], tickSize: 0, label: null },
+      symbol: { domain: DAYS.map(d => d.name), range: DAYS.map(d => d.symbol) },
+      marks: [
+        Plot.ruleY(ranges, { y: 'y', x1: 'lo', x2: 'hi', stroke: C.ash, strokeOpacity: 0.5, strokeWidth: 6, strokeLinecap: 'round' }),
+        Plot.ruleX(s.cuts(), { x: 'x', stroke: C.carbon, strokeWidth: 1.5 }),
+        ...['end', 'start'].map(a => Plot.text(s.cuts().filter(c => c.anchor === a),   // dx · textAnchor는 상수만 되어서 방향마다 따로 그린다
+          { x: 'x', text: 'text', textAnchor: a, dx: a === 'end' ? -6 : 6, frameAnchor: 'top', dy: -16, fontSize: 11, fill: C.carbon })),
+        Plot.dot(wrongs, { x: 'x', y: 'y', r: 3, fill: C.coral,
+          channels: { 자세: 'posture', 판정: 'judged', 시행: 'day', 회차: 'take' }, tip: { format: { 자세: true, 판정: true, 시행: true, 회차: true, x: s.fmt, y: false } } }),
+        Plot.dot(means, { x: 'x', y: 'y', symbol: 'day', r: 5, fill: C.carbon, stroke: C.white, strokeWidth: 1.5,
+          channels: { 자세: 'posture', 시행: 'day', 회차: 'take' }, tip: { format: { 자세: true, 시행: true, 회차: true, x: s.fmt, y: false, symbol: false } } }),
+      ],
+    })));
+    return box;
+  }));
+}
+
+// ── 3. 배율 시험: Plot.lineY + Plot.tip(pointerX) (공식 tip 예제) ──
+function drawRobust() {
+  const rows = rowsOf(shown()), data = [];
+  for (let k = 0.5; k <= 1.3001; k += 0.05) {
+    const kk = Math.round(k * 100) / 100;
+    const scaled = rows.map(r => ({ ...r, s: r.v.map(x => Math.min(4095, Math.round(x * kk))) }));
+    const w3 = check(scaled, r => judge3(r.s)).wrong, w1 = check(scaled, r => judge1(r.s)).wrong;
+    data.push({ k: kk, rule: 'v3', wrong: w3, p: w3 / rows.length * 100 }, { k: kk, rule: 'v1', wrong: w1, p: w1 / rows.length * 100 });
+  }
+  const at = k => Object.fromEntries(data.filter(d => d.k === k).map(d => [d.rule, d]));
+  const ks = [...new Set(data.map(d => d.k))];
+  const kMax = ks.reduce((a, k) => Math.abs(at(k).v1.p - at(k).v3.p) > Math.abs(at(a).v1.p - at(a).v3.p) ? k : a, ks[0]);   // 이름표는 두 선이 가장 벌어진 곳에
+  const e = at(0.7);
+  $('robustNote').textContent = `× 0.7에서 v3 ${pct(e.v3.wrong, rows.length)} · v1 ${pct(e.v1.wrong, rows.length)}`;
+  const el = $('robustChart');
+  el.replaceChildren(Plot.plot({
+    width: width(el), height: 310, marginTop: 16, marginBottom: 42, marginLeft: 44, style: STYLE,
+    x: { label: '배율 (센서 4개에 곱함) →', labelOffset: 36, tickFormat: d => `×${d}`, grid: true },
+    y: { label: '↑ 오판 (%)', domain: [0, 100], grid: true },
+    marks: [
+      Plot.ruleX([1], { stroke: C.ash }),
+      Plot.lineY(data.filter(d => d.rule === 'v1'), { x: 'k', y: 'p', stroke: C.zinc, strokeWidth: 2, strokeDasharray: '4 3' }),
+      Plot.lineY(data.filter(d => d.rule === 'v3'), { x: 'k', y: 'p', stroke: C.coral, strokeWidth: 2 }),
+      Plot.dot(data, { x: 'k', y: 'p', r: 4, fill: d => d.rule === 'v3' ? C.coral : C.zinc, stroke: C.white, strokeWidth: 1.5 }),
+      Plot.text([at(kMax).v1], { x: 'k', y: 'p', text: () => 'v1 원래 값', dx: 8, dy: -12, textAnchor: 'start', fontSize: 12, fill: C.carbon }),
+      Plot.text([at(ks[Math.max(0, ks.indexOf(kMax) - 1)]).v3], { x: 'k', y: 'p', text: () => 'v3 비율', dx: 8, textAnchor: 'start', fontSize: 12, fill: C.carbon }),
+      Plot.tip(data, Plot.pointerX({ x: 'k', y: 'p', title: d => `×${d.k} · ${d.rule === 'v3' ? 'v3 비율' : 'v1 원래 값'}\n오판 ${d.wrong}개 (${d.p.toFixed(1)}%)` })),
+    ],
+  }));
+}
+
+// ── 4. 시간 그래프: fy = 센서 4개 (공식 facet 예제), 자세가 바뀌는 구간은 띠로 ──
+function drawTs() {
+  const day = loaded().find(d => d.key === tsDay) || loaded()[0];
+  if (!day) return;
+  const long = day.rows.flatMap(r => SENSORS.map((s, i) => ({ t: r.i * 0.2, value: r.v[i], sensor: s.name, posture: PNAME[r.label], take: r.take })));
+  const bands = [];
+  for (const r of day.rows) {
+    const last = bands[bands.length - 1];
+    if (last && last.label === r.label) last.x2 = (r.i + 1) * 0.2;
+    else bands.push({ label: r.label, x1: r.i * 0.2, x2: (r.i + 1) * 0.2 });
+  }
+  const el = $('tsChart');
+  el.replaceChildren(Plot.plot({
+    width: width(el), height: 4 * 96 + 80, marginTop: 30, marginBottom: 42, marginLeft: 44, marginRight: 76, style: STYLE,
+    fy: { domain: SENSORS.map(s => s.name), label: null, tickSize: 0, padding: 0.18 },
+    x: { label: '시간 (초, 회차를 이어 붙임) →', labelOffset: 36 },
+    y: { domain: [0, 4095], ticks: [0, 2000, 4000], label: null, grid: true },
+    marks: [
+      Plot.rectX(bands.filter((_, i) => i % 2 === 0), { x1: 'x1', x2: 'x2', fill: C.fog }),
+      Plot.text(bands, { x: d => (d.x1 + d.x2) / 2, text: d => PNAME[d.label], fy: () => SENSORS[0].name, frameAnchor: 'top', dy: -14, fontSize: 11, fill: C.zinc }),
+      Plot.ruleY([V3.top], { stroke: C.carbon, strokeDasharray: '3 3', strokeOpacity: 0.6 }),
+      Plot.lineY(long, { x: 't', y: 'value', fy: 'sensor', stroke: C.carbon, strokeWidth: 1 }),
+      Plot.tip(long, Plot.pointerX({ x: 't', y: 'value', fy: 'sensor', title: d => `${d.sensor} ${d.value}\n${d.posture} ${d.take}회 · ${d.t.toFixed(1)}초` })),
+    ],
+  }));
+}
+
+// ── 숫자 표 ──
+function drawTable() {
+  let html = '<tr><th>시행</th><th>자세</th><th>회차</th><th>0.2초 값</th><th>v3 오판</th><th>v3 10초 넘게</th><th>v1 오판</th></tr>';
+  for (const d of loaded()) for (const p of POSTURES) {
+    const rs = d.rows.filter(r => r.label === p.key);
+    if (!rs.length) continue;
+    const a = check(rs, r => r.j3), b = check(rs, r => r.j1);
+    html += `<tr><td>${d.name}</td><td>${p.name}</td><td>${new Set(rs.map(r => r.take)).size}번</td><td>${rs.length}</td><td>${a.wrong}</td><td>${a.longTakes}회</td><td>${b.wrong}</td></tr>`;
+  }
+  $('table').innerHTML = html;
+}
+
+// ── 버튼 ──
+function drawPills() {
+  const all = sel.size === loaded().length;
+  $('dayPills').innerHTML = `<button data-day="all" class="${all ? 'on' : ''}">전체</button>`
+    + loaded().map(d => `<button data-day="${d.key}" class="${!all && sel.has(d.key) ? 'on' : ''}">${d.name}</button>`).join('');
+  $('tsPills').innerHTML = loaded().map(d => `<button data-day="${d.key}" class="${d.key === tsDay ? 'on' : ''}">${d.name}</button>`).join('');
+}
+function render() { drawPills(); drawLegend(); drawMap(); drawSteps(); drawRobust(); }
+
+async function main() {
+  try {   // 트윈의 기준값 한 줄을 읽는다 (숫자를 한 곳에서만 고치려고)
+    const src = await (await fetch('../../posture-twin.html', { cache: 'no-cache' })).text();
+    const m = src.match(/const JUDGE = \{ top: ([\d.]+), lrLow: ([\d.]+), lrHigh: ([\d.]+), fb: ([\d.]+) \}/);
+    if (m) V3 = { top: +m[1], lrLow: +m[2], lrHigh: +m[3], fb: +m[4] };
+  } catch (e) { /* 못 읽으면 위의 기본값 */ }
+  for (const d of DAYS) {
+    try { const res = await fetch(d.file, { cache: 'no-cache' }); d.rows = res.ok ? parseCSV(await res.text(), d) : null; }
+    catch (e) { d.rows = null; }
+  }
+  $('status').textContent = loaded().map(d => `${d.name} ${d.rows.length}개`).join(' · ') + ` · 기준값은 트윈 JUDGE에서 읽음`;
+  $('dayPills').onclick = e => {
+    const k = e.target.dataset.day;
+    if (!k) return;
+    sel = new Set(k === 'all' ? loaded().map(d => d.key) : [k]);
+    render();
+  };
+  $('tsPills').onclick = e => { if (e.target.dataset.day) { tsDay = e.target.dataset.day; drawPills(); drawTs(); } };
+  let timer;
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { render(); drawTs(); }, 200); });
+  drawCount(); drawKpi(); drawTable(); render(); drawTs();
+}
+main();
+</script>
+</body>
+</html>
