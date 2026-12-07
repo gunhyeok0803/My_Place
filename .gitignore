@@ -8,3 +8,7 @@ proposal/
 .claude/
 source/local/
 *.blend1
+
+# 앉은 로그 (12/7): PC 기록기 계정 · 원래 로그 (앉은 시각이 담겨 공개 안 함)
+learning/04-recording-distribution/emqx_account.py
+learning/04-recording-distribution/sitting/
