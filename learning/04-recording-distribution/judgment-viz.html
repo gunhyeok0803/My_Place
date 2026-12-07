@@ -210,9 +210,9 @@ function features([tl, tr, hl, hr]) {
 function judge3(v, J = V3) {   // = 트윈 judgePosture()
   const f = features(v);
   if (f.top < J.top) return 'empty';           // ① 가장 큰 센서도 약하면 자리 비움
-  if (f.lr < J.lrLow) return 'cross_left';     // ② 왼 허벅지 몫이 작으면 왼다리 꼬기
+  if (f.lr < J.lrLow) return 'cross_left';     // ② 왼쪽 힘 비중이 작으면 왼다리 꼬기
   if (f.lr > J.lrHigh) return 'cross_right';   //    크면 오른다리 꼬기
-  if (f.fb > J.fb) return 'perch';             // ③ 허벅지 몫이 크면 걸터앉기
+  if (f.fb > J.fb) return 'perch';             // ③ 앞쪽(허벅지) 힘 비중이 크면 걸터앉기
   return 'good';
 }
 function judge1([tl, tr, , hr], J = V1) {   // 원래 값 규칙: 낮은 허벅지 쪽으로 왼 · 오른을 나눈다
@@ -313,16 +313,17 @@ function drawMap() {
 }
 
 // ── 2. 판정 3단계: 점 그림 (공식 dot 예제의 ruleY 범위 + dot, 트렐리스 점 그림) ──
+const PCT = x => Math.round(x * 100) + '%';   // 0.362 → "36%" (화면에는 %로, 판정 계산은 소수 그대로)
 const STEPS = [
-  { key: 'top', no: '①', title: '자리 비움', rule: '가장 큰 센서 < 기준값', axis: '가장 큰 센서 (ADC) →', domain: [0, 4095], fmt: d => Math.round(d),
+  { key: 'top', no: '①', title: '자리 비움', rule: '가장 큰 센서 < 기준값', axis: '가장 큰 센서 (ADC) →', domain: [0, 4095], fmt: d => Math.round(d), show: x => x,
     postures: ['good', 'cross_left', 'cross_right', 'perch', 'empty'], cuts: () => [{ x: V3.top, text: `← 자리 비움 · ${V3.top}`, anchor: 'end' }],
     note: '사람이 없어도 값이 0까지 안 떨어지고 날마다 달라져서, 합 대신 가장 센 센서 하나로 봐요.' },
-  { key: 'lr', no: '②', title: '다리 꼬기', rule: '좌우 = 왼 허벅지 ÷ (왼 + 오른)', axis: '좌우 비율 →', domain: [0, 1], fmt: d => d.toFixed(3),
+  { key: 'lr', no: '②', title: '다리 꼬기', rule: '왼쪽 힘 비중 = 왼 허벅지 ÷ (왼 + 오른)', axis: '왼쪽 힘 비중 →', domain: [0, 1], fmt: d => (d * 100).toFixed(1) + '%', show: PCT,
     postures: ['good', 'cross_left', 'cross_right', 'perch'],
-    cuts: () => [{ x: V3.lrLow, text: `← 왼다리 꼬기 · ${V3.lrLow}`, anchor: 'end' }, { x: V3.lrHigh, text: `${V3.lrHigh} · 오른다리 꼬기 →`, anchor: 'start' }],
-    note: '다리를 올린 쪽 허벅지가 떠서 그쪽 몫이 작아져요.' },
-  { key: 'fb', no: '③', title: '걸터앉기', rule: '앞뒤 = 허벅지 둘 ÷ 4개 합', axis: '앞뒤 비율 →', domain: [0, 1], fmt: d => d.toFixed(3),
-    postures: ['good', 'perch'], cuts: () => [{ x: V3.fb, text: `${V3.fb} · 걸터앉기 →`, anchor: 'start' }],
+    cuts: () => [{ x: V3.lrLow, text: `← 왼다리 꼬기 · ${PCT(V3.lrLow)}`, anchor: 'end' }, { x: V3.lrHigh, text: `${PCT(V3.lrHigh)} · 오른다리 꼬기 →`, anchor: 'start' }],
+    note: '다리를 올린 쪽 허벅지가 떠서 그쪽 비중이 작아져요.' },
+  { key: 'fb', no: '③', title: '걸터앉기', rule: '앞쪽 힘 비중 = 허벅지 둘 ÷ 4개 합', axis: '앞쪽 힘 비중 →', domain: [0, 1], fmt: d => (d * 100).toFixed(1) + '%', show: PCT,
+    postures: ['good', 'perch'], cuts: () => [{ x: V3.fb, text: `${PCT(V3.fb)} · 걸터앉기 →`, anchor: 'start' }],
     note: '엉덩이가 앞으로 나와 허벅지 쪽에 무게가 실려요.' },
 ];
 function symbolSvg(symbol) {
@@ -359,11 +360,11 @@ function drawSteps() {
     const box = document.createElement('div');
     box.className = 'step';
     box.innerHTML = `<div><div class="k">${s.no} ${s.title}</div><h3>${s.rule}</h3><p>${s.note}</p>`
-      + `<b class="v">${s.cuts().map(c => c.x).join(' ~ ')}</b><p>이 단계에서 틀린 0.2초 값 ${nWrong}개 / ${rows.length}개</p></div><div class="chart"></div>`;
+      + `<b class="v">${s.cuts().map(c => s.show(c.x)).join(' ~ ')}</b><p>이 단계에서 틀린 0.2초 값 ${nWrong}개 / ${rows.length}개</p></div><div class="chart"></div>`;
     const el = box.querySelector('.chart');
     requestAnimationFrame(() => el.replaceChildren(Plot.plot({
       width: width(el), height: 56 + s.postures.length * 46, marginTop: 30, marginBottom: 42, marginLeft: 92, marginRight: 16, style: STYLE,
-      x: { domain: s.domain, label: s.axis, labelOffset: 36, grid: true },
+      x: { domain: s.domain, label: s.axis, labelOffset: 36, grid: true, tickFormat: s.show },
       y: { domain: [-0.5, s.postures.length - 0.5], reverse: true, ticks: s.postures.map((_, i) => i), tickFormat: i => PNAME[s.postures[i]], tickSize: 0, label: null },
       symbol: { domain: DAYS.map(d => d.name), range: DAYS.map(d => d.symbol) },
       marks: [

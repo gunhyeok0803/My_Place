@@ -68,6 +68,9 @@
   .thumbs button { text-align: center; font-size: var(--text-caption); color: rgba(255, 255, 255, .7); }
   .thumbs img { display: block; width: 96px; height: 60px; object-fit: cover; border-radius: var(--radius-smallcards); border: 2px solid transparent; margin-bottom: 4px; }
   .thumbs button.on { color: var(--color-paper-white); }
+  /* 앞에서 본 작은 화면: 이 칸 자리에 의자 · 사람만 따로 그린다 (그리는 건 아래 renderPip) */
+  .pip { position: absolute; right: 24px; top: 88px; width: clamp(160px, 18vw, 320px); aspect-ratio: 6 / 5; border: 1px solid rgba(255, 255, 255, .2); pointer-events: none; }
+  .pip span { position: absolute; left: 10px; bottom: 8px; font-size: var(--text-caption); color: rgba(255, 255, 255, .7); }
   .thumbs button.on img { border-color: var(--color-sunrise-coral); }
 
   /* 아래 구역 */
@@ -132,6 +135,7 @@
     .copy h1 { font-size: var(--text-heading-lg); }
     .meta { left: 24px; bottom: 96px; }
     .thumbs { right: auto; left: 24px; bottom: 16px; }
+    .pip { top: 72px; width: 140px; }
     .steps { grid-template-columns: 1fr 1fr; }
     .rules, .member { grid-template-columns: 1fr; gap: 24px; }
     #broker, #cloudFields { grid-auto-flow: row; grid-template-rows: none; }
@@ -160,6 +164,7 @@
     <div class="btns"><a class="btn white lg" href="#conn">센서 연결</a><a class="btn glass lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판</a></div>
   </div>
   <div class="meta"><div>센서 값<span class="s" id="status">방 스캔 불러오는 중…</span></div><div>부적절한 자세 —<span class="s">/ 3:00</span></div><div>LED<span class="s"><i id="ledSwatch" title="ESP32 LED가 낼 색"></i><span id="postureName">고르기 전</span></span></div></div>
+  <div class="pip" id="pip"><span>앞에서 본 모습</span></div>
   <div class="thumbs"><button id="chairView"><img src="assets/twin-view-chair.jpg" alt="">의자</button><button id="roomView"><img src="assets/twin-view-room.jpg" alt="">방 전체</button></div>
 </section>
 <div class="wrap">
@@ -177,7 +182,7 @@
     </div>
   </section>
   <section class="block rules" id="judge"><div><h2>자세 5가지를<br>방석 압력으로 가려요</h2></div>
-    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움: 가장 큰 센서 &lt;</span><b id="jTop">—</b></div><div class="r"><span>왼다리 꼬기: 좌우 비율 &lt;</span><b id="jLRl">—</b></div><div class="r"><span>오른다리 꼬기: 좌우 비율 &gt;</span><b id="jLRr">—</b></div><div class="r"><span>걸터앉기: 앞뒤 비율 &gt;</span><b id="jFB">—</b></div></div>
+    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움: 가장 큰 센서 &lt;</span><b id="jTop">—</b></div><div class="r"><span>왼다리 꼬기: 왼쪽 힘 비중 &lt;</span><b id="jLRl">—</b></div><div class="r"><span>오른다리 꼬기: 왼쪽 힘 비중 &gt;</span><b id="jLRr">—</b></div><div class="r"><span>걸터앉기: 앞쪽 힘 비중 &gt;</span><b id="jFB">—</b></div></div>
   </section>
   <section class="block member"><div class="mcard"><span class="w">부적절한 자세 알림</span><b>— / 3:00</b></div>
     <div><h3>부적절한 자세가 3분 이어지면 알려요</h3><div class="cta"><a class="btn carbon lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 →</a></div></div>
@@ -207,8 +212,14 @@ const CHAIR_YAW = 172;                                        // 책상 쪽을 �
 // 뒤에서 봐도 방석 센서가 보이게, 센서를 가리는 등받이(그물 · 테두리 · 가운데 기둥 · 허리 받침)만 반투명. 나머지는 모델 그대로
 const GHOST_PARTS = ['Back_', 'Backrest_', 'Lumbar_'];
 const GHOST = 0.28;
+// 사람 모형 (Blender, 12/7): 자세마다 노드 하나 (person_good · person_cross_left · person_cross_right · person_perch). 좌표는 의자 모델 그대로
+// 옷은 레퍼런스대로 검은 후드 · 흰 티 · 검은 조거 · 흰 양말 (재질 6개라 노드 안에서 메시 6개로 나뉘어 들어온다)
+const PERSON_URL = 'assets/posture-person-real.glb';
+// 반투명(0.6)이면 뒤 포스터가 머리에 비쳐 유령처럼 보였다 (12/7) → 몸은 불투명, 대신 방석 원판을 몸 위에 겹쳐 그린다
+const PERSON_OPACITY = 1;
 const VIEWS = {
-  chair: { cam: [-0.15, 0.0, 1.95], target: [0.0, -1.15, 0.45], fov: 52 },
+  // 12/7: 사람 머리가 위 메뉴에 가려서 조금 위로 · 넓게 (−1.15 → −1.08, 52 → 57). 다리 꼬기는 뒤에서 몸통에 가려서 '앞에서 본 모습' 칸에 따로 그린다
+  chair: { cam: [-0.15, 0.0, 1.95], target: [0.0, -1.08, 0.45], fov: 57 },
   room: { cam: [-0.2, -0.05, 2.35], target: [-0.22, -0.85, 0.3], fov: 58 },
 };
 
@@ -235,7 +246,8 @@ document.getElementById('chairView').onclick = () => setView('chair');
 document.getElementById('roomView').onclick = () => setView('room');
 setView('chair');
 
-scene.add(new SparkRenderer({ renderer }));
+const spark = new SparkRenderer({ renderer });          // 방 스캔을 그리는 객체 (앞에서 본 작은 화면에서는 끈다)
+scene.add(spark);
 scene.add(new THREE.AmbientLight(0xffffff, 0.9));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
 
@@ -245,7 +257,7 @@ const room = new SplatMesh({ url: ROOM_URL, onProgress: e => {
 scene.add(room);
 
 // 방석 위 압력센서 4개 (① 왼 허벅지 ② 오른 허벅지 ③ 왼 엉덩이 ④ 오른 엉덩이).
-// 칸 ② 미니 프로젝트: 값이 오면 원판별로 파랑→빨강. 면 보간 · 중심점은 다음 단계.
+// 칸 ② 미니 프로젝트: 값이 오면 원판별로 파랑→빨강 + 무게 중심점. 면 보간은 하지 않는다.
 const LOW_PRESSURE_COLOR = new THREE.Color('#0000ff');
 const HIGH_PRESSURE_COLOR = new THREE.Color('#ff0000');
 const sensorDiscs = [];
@@ -256,8 +268,52 @@ function updateDiscColors(values) {
     disc.material.emissive.copy(disc.material.color);  // 기존 파란 발광도 같은 색으로 맞춘다.
   });
 }
+// 무게 중심점 = 센서 4개 자리를 각 값만큼 가중 평균한 점. 몸을 기울이면 그쪽으로 움직인다.
+// 흰 고리 = 방석 한가운데 (좌우 · 앞뒤가 똑같이 눌릴 때 점이 있을 자리), 선 = 가운데에서 얼마나 쏠렸나
+const onTop = { depthTest: false, transparent: true };   // 사람 모형에 가려도 보이게 맨 위에 그린다
+const copDot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 20, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, ...onTop }));
+const copCenter = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.025, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.6, side: THREE.DoubleSide, ...onTop }));
+copCenter.rotation.x = -Math.PI / 2;
+const copLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff, ...onTop }));
+copLine.frustumCulled = false;
+const copParts = [copDot, copCenter, copLine];
+copParts.forEach(o => { o.renderOrder = 10; o.visible = false; });
+const copTarget = new THREE.Vector3();
+function updateCop(values) {
+  if (sensorDiscs.length !== 4) return;                  // 의자 모델이 아직 안 불러와짐
+  const sum = values.reduce((a, b) => a + b, 0);
+  const show = sum > 0 && judgePosture(values) !== 'empty';   // 자리 비움이면 숨김
+  if (show && !copDot.visible) copDot.position.copy(copCenter.position).setY(copCenter.position.y + 0.012);   // 다시 나타날 때는 가운데에서 출발
+  copParts.forEach(o => { o.visible = show; });
+  if (!show) return;
+  copTarget.set(0, 0, 0);
+  sensorDiscs.forEach((disc, i) => copTarget.addScaledVector(disc.position, values[i] / sum));
+  copTarget.y = copCenter.position.y + 0.012;
+}
+function moveCop(dt) {                                   // 0.2초마다 오는 값 사이를 부드럽게 (약 0.1초면 따라잡음)
+  if (!copDot.visible) return;
+  copDot.position.lerp(copTarget, 1 - Math.exp(-dt * 12));
+  const p = copLine.geometry.attributes.position, c = copCenter.position;
+  p.setXYZ(0, c.x, c.y, c.z); p.setXYZ(1, copDot.position.x, c.y, copDot.position.z); p.needsUpdate = true;
+}
 window.sensorDiscs = sensorDiscs;
-// chair = 의자 자리 + 책상 방향 → body = 모델 + 센서 원판
+// 사람 모형: 판정한 자세의 모형만 보이고, 자세가 바뀌면 약 0.3초에 걸쳐 서로 바뀐다. 자리 비움 · 값이 오기 전에는 아무도 없다.
+const personPoses = {};                                  // 자세 키 → { node, mats }
+let personKey = 'empty';
+const setPersonPose = key => { personKey = key; };
+function fadePerson(dt) {
+  const a = 1 - Math.exp(-dt * 10);
+  for (const [key, p] of Object.entries(personPoses)) {
+    const o = p.mats[0].opacity + ((key === personKey ? PERSON_OPACITY : 0) - p.mats[0].opacity) * a;
+    p.mats.forEach(m => { m.opacity = o; });             // 옷 · 피부 · 머리를 같이 흐리게
+    p.node.visible = o > 0.01;
+  }
+}
+// 자세가 바뀔 때 흐려지는 동안 팔 뒤의 몸통처럼 겹친 부분이 비쳐서 얼룩져 보인다 → 깊이만 먼저 그려서 가장 앞 면만 보이게
+// (transparent: 반투명 목록에 넣어야 방 스캔보다 나중에 그려져서, 흐려지는 몸 너머로 방이 비친다)
+const personDepth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+const personLoad = new GLTFLoader().loadAsync(PERSON_URL);
+// chair = 의자 자리 + 책상 방향 → body = 모델 + 센서 원판, 사람 모형은 모델 안에
 const chair = new THREE.Group(), body = new THREE.Group();
 chair.add(body);
 const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
@@ -273,17 +329,39 @@ const chairReady = new GLTFLoader().loadAsync(CHAIR_URL).then(gltf => {
   // 모델 기준: +x = 앉은 사람의 왼쪽, +z = 앞쪽(허벅지)
   for (const [fx, fz] of [[0.22, 0.22], [-0.22, 0.22], [0.2, -0.22], [-0.2, -0.22]]) {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 40), mat.clone());
+    disc.material.depthTest = false; disc.material.transparent = true;   // 사람 모형 몸에 가려도 보이게 맨 위에 (몸 5보다 나중, 중심점 10보다 먼저)
+    disc.renderOrder = 6;
     disc.position.set(c.x + w * fx, top, c.z + d * fz);
     body.add(disc); sensorDiscs.push(disc);
   }
+  copCenter.position.set(c.x, top + 0.006, c.z);
+  body.add(...copParts);
   model.traverse(o => {                                  // 센서를 가리는 등받이 부분만 반투명
     if (!o.isMesh || !GHOST_PARTS.some(p => o.name.startsWith(p))) return;
     o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = GHOST; o.material.depthWrite = false;
+    o.renderOrder = 7;                                   // 사람 모형(5) · 원판(6)보다 나중에: 그물이 몸 위에 겹쳐야 몸이 등받이 뒤에 앉은 것처럼 보인다
   });
+  personLoad.then(gltf => {                              // 의자 모델 좌표로 만들어서 모델에 그대로 붙인다 (바닥 맞춤도 같이 따라감)
+    for (const node of gltf.scene.children) {
+      if (!node.name.startsWith('person_')) continue;
+      const mats = [], meshes = [];
+      node.traverse(o => { if (o.isMesh) meshes.push(o); });   // 먼저 모아 둔다 (돌면서 깊이용 메시를 붙이면 그것까지 다시 돈다)
+      meshes.forEach(o => {
+        o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0;
+        o.renderOrder = 5;                               // 그리는 순서: 깊이 4 → 몸 5 → 원판 6 → 등받이 그물 7 → 중심점 10
+        const depth = new THREE.Mesh(o.geometry, personDepth);
+        depth.renderOrder = 4;                           // 몸 바로 전에 깊이만
+        o.add(depth);
+        mats.push(o.material);
+      });
+      node.visible = false; personPoses[node.name.slice('person_'.length)] = { node, mats };
+    }
+    model.add(gltf.scene);
+  }).catch(err => console.error('사람 모형 불러오기 실패', err));   // 모형이 없어도 트윈은 그대로 동작
   chair.position.copy(CHAIR_POS);
   chair.rotation.y = THREE.MathUtils.degToRad(CHAIR_YAW);
   scene.add(chair);
-  if (seat) updateDiscColors(seat);  // 모델보다 MQTT 값이 먼저 도착한 경우도 반영한다.
+  if (seat) { updateDiscColors(seat); updateCop(seat); }  // 모델보다 MQTT 값이 먼저 도착한 경우도 반영한다.
 });
 Promise.all([room.initialized, chairReady])
   .then(() => { status.textContent = '센서 연결 전'; })
@@ -296,7 +374,7 @@ const resize = () => {
 new ResizeObserver(resize).observe(view); resize();
 
 // MQTT: ESP32-S3(보드 없이 시험할 때는 제어판)가 보내는 {"seat":[①,②,③,④], "t": 밀리초}를 받아 보여 주고 자세를 판정한다.
-// 칸 ②: 원판별 값→색만 적용 (면 보간 · 중심점은 아직). 칸 ③: 판정 v3 = 비율 규칙 (아래 JUDGE, 12/6 1 · 2 · 3차 시험 → judgment-trials.md).
+// 칸 ②: 원판별 값→색 + 무게 중심점 (면 보간은 안 함). 칸 ③: 판정 v3 = 비율 규칙 (아래 JUDGE, 12/6 1 · 2 · 3차 시험 → judgment-trials.md).
 const $ = id => document.getElementById(id);
 const brokerUI = KhuBroker.mount($('broker'));
 const valueTags = [...view.querySelectorAll('.val')];
@@ -324,14 +402,15 @@ const JUDGE = { top: 2304, lrLow: 0.362, lrHigh: 0.608, fb: 0.658 };
 function judgePosture([thighL, thighR, hipL, hipR]) {
   if (Math.max(thighL, thighR, hipL, hipR) < JUDGE.top) return 'empty';   // 가장 큰 센서도 약하면 자리 비움 (앉으면 허벅지 하나는 꼭 세게 눌린다)
   const thighs = thighL + thighR;
-  const lr = thighs ? thighL / thighs : 0.5;                       // 좌우: 왼 허벅지 몫 (바른 자세 약 0.48)
-  if (lr < JUDGE.lrLow) return 'cross_left';                       // 왼다리를 올리면 왼 허벅지가 떠서 왼쪽 몫이 작다
-  if (lr > JUDGE.lrHigh) return 'cross_right';                     // 오른다리를 올리면 오른 허벅지가 떠서 왼쪽 몫이 크다
-  const fb = thighs / (thighs + hipL + hipR);                      // 앞뒤: 허벅지 몫 (바른 자세 약 0.55)
+  const lr = thighs ? thighL / thighs : 0.5;                       // 왼쪽 힘 비중: 두 허벅지 중 왼쪽 (바른 자세 약 0.48 = 48%)
+  if (lr < JUDGE.lrLow) return 'cross_left';                       // 왼다리를 올리면 왼 허벅지가 떠서 왼쪽 비중이 작다
+  if (lr > JUDGE.lrHigh) return 'cross_right';                     // 오른다리를 올리면 오른 허벅지가 떠서 왼쪽 비중이 크다
+  const fb = thighs / (thighs + hipL + hipR);                      // 앞쪽 힘 비중: 방석 전체 중 허벅지 (바른 자세 약 0.55 = 55%)
   if (fb > JUDGE.fb) return 'perch';                               // 무게가 허벅지 쪽으로 쏠리면 걸터앉기
   return 'good';
 }
-$('jTop').textContent = JUDGE.top; $('jLRl').textContent = JUDGE.lrLow; $('jLRr').textContent = JUDGE.lrHigh; $('jFB').textContent = JUDGE.fb;   // 판정 기준 표에 표시
+const pct = v => Math.round(v * 100) + '%';   // 0.362 → "36%" (화면에는 %로, 코드에는 소수 그대로)
+$('jTop').textContent = JUDGE.top; $('jLRl').textContent = pct(JUDGE.lrLow); $('jLRr').textContent = pct(JUDGE.lrHigh); $('jFB').textContent = pct(JUDGE.fb);   // 판정 기준 표에 표시
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
 const POSTURES = [   // 색 = ESP32 LED 색
   { key: 'good', name: '바른 자세', color: '#30D158' },
@@ -377,8 +456,11 @@ function setConn(text, live) {
 }
 function showSeat() {
   updateDiscColors(seat);
+  updateCop(seat);
   seat.forEach((v, i) => { nums[i].textContent = v; bars[i].style.width = (v / 4095 * 100) + '%'; valueTags[i].textContent = v; });
-  $('pose').textContent = POSTURES.find(p => p.key === judgePosture(seat)).name;
+  const key = judgePosture(seat);
+  setPersonPose(key);                                    // 의자 위 사람 모형도 판정한 자세로
+  $('pose').textContent = POSTURES.find(p => p.key === key).name;
   $('poseMap').textContent = $('pose').textContent;
   $('poseSub').textContent = '지금 자세';
 }
@@ -445,9 +527,35 @@ setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보�
 }, 250);
 
 const tmp = new THREE.Vector3();
-renderer.setAnimationLoop(() => {
+// 앞에서 본 작은 화면 (12/7): 뒤에서 보는 큰 화면에서는 몸통에 가려 다리 꼬기가 안 보인다 → 의자 · 사람만 앞에서 비스듬히 한 번 더 그린다
+const pipEl = document.getElementById('pip');
+const pipCam = new THREE.PerspectiveCamera(40, 1, 0.05, 20);
+// 의자 모델 기준 (+x = 앉은 사람의 왼쪽, +z = 앞). 걸터앉기는 몸이 앞으로 나와서 처음 값(1.9 m)에서는 잘렸다 → 더 멀리 · 조금 위를 보고,
+// 앞으로 나와 앉은 것도 보이게 옆으로 약 30° 돌림
+const PIP_EYE = new THREE.Vector3(1.3, 1.0, 2.4), PIP_LOOK = new THREE.Vector3(0, 0.64, 0.2);
+function renderPip() {
+  if (!chair.parent) return;                             // 의자를 아직 안 놓음
+  const v = view.getBoundingClientRect(), r = pipEl.getBoundingClientRect();
+  const x = r.left - v.left, y = v.bottom - r.bottom;   // WebGL 화면 원점은 왼쪽 아래
+  pipCam.aspect = r.width / r.height; pipCam.updateProjectionMatrix();
+  pipCam.position.copy(PIP_EYE); body.localToWorld(pipCam.position);
+  pipCam.lookAt(body.localToWorld(tmp.copy(PIP_LOOK)));
+  const hide = [spark, ...sensorDiscs, ...copParts].filter(o => o.visible);   // 방 스캔 · 원판 · 중심점은 빼고 (원판이 허벅지를 가린다)
+  hide.forEach(o => { o.visible = false; });
+  renderer.setScissorTest(true); renderer.setScissor(x, y, r.width, r.height); renderer.setViewport(x, y, r.width, r.height);
+  renderer.render(scene, pipCam);                        // 이 칸만 배경색으로 지우고 그린다
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, v.width, v.height);
+  hide.forEach(o => { o.visible = true; });
+}
+let lastFrame = null;
+renderer.setAnimationLoop(time => {
+  const dt = lastFrame === null ? 0 : Math.min((time - lastFrame) / 1000, 0.1);   // 지난 프레임부터 지난 초 (탭을 오래 비워도 0.1초까지만)
+  lastFrame = time;
+  moveCop(dt);
+  fadePerson(dt);
   orbit.update();
   renderer.render(scene, camera);
+  renderPip();
   const { width, height } = view.getBoundingClientRect();
   badges.forEach((el, i) => {
     const disc = sensorDiscs[i];
