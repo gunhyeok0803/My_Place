@@ -447,10 +447,15 @@ const postureBtns = $('postureBtns');
 postureBtns.innerHTML = POSTURES.map(p => `<button>${p.name}</button>`).join('');
 let postureIdx = -1;          // -1 = 아직 고르지 않음
 let postureSynced = false;    // 접속 직후 브로커에 남아 있던 자세를 한 번만 반영
+function showLed() {   // 화면 위 LED 칸 = ESP32 LED가 지금 낼 색 (보드와 같은 규칙: 알림 중이면 빨강이 먼저)
+  if (alertOn) { $('ledSwatch').style.background = '#FF3B30'; $('postureName').textContent = '빨강 · 알림 중'; return; }
+  const p = POSTURES[postureIdx];
+  $('ledSwatch').style.background = p ? p.color : '';
+  $('postureName').textContent = p ? p.name : '고르기 전';
+}
 function showPosture() {
   const p = POSTURES[postureIdx];
-  $('postureName').textContent = p.name;
-  $('ledSwatch').style.background = p.color;
+  showLed();
   [...postureBtns.children].forEach((b, i) => { b.style.borderColor = i === postureIdx ? p.color : ''; b.classList.toggle('on', i === postureIdx); });
 }
 function publishPosture() {
@@ -477,7 +482,10 @@ let lastAlertAt = null;   // 마지막으로 알림을 띄운 시각
 let alertOn = false;      // 지금 알림 중인지 (ESP32 LED 빨강)
 function publishAlert(on) {   // /alert {"alert": true|false}를 retain으로 → ESP32가 알림 중엔 LED 빨강 (12/8)
   alertOn = on;
-  if (client?.connected) client.publish(topics.alert, JSON.stringify({ alert: on, t: Date.now() }), { qos: 0, retain: true });
+  showLed();
+  if (!client?.connected) { $('postureState').textContent = '연결 안 됨 · 알림을 LED로 보내지 않음'; return; }
+  client.publish(topics.alert, JSON.stringify({ alert: on, t: Date.now() }), { qos: 0, retain: true });
+  $('postureState').textContent = on ? '알림 → LED 빨강 보냄' : 'LED 빨강 끔 보냄';
 }
 const clock = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };   // 0:12, 3:00
 const spoken = ms => { const s = Math.floor(ms / 1000); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };  // 경고 문구용
