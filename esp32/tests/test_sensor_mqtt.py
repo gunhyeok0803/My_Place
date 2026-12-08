@@ -76,6 +76,21 @@ class SensorMqttTests(unittest.TestCase):
         for bad in (b'{"posture": "sleep"}', b'{"posture": "lean"}', b'{"posture": "cross"}', b'{"posture": ["lean"]}', b'{"yaw": 90}', b'not json', b'[1]', b'null'):
             self.assertIsNone(self.m.parse_posture(bad), bad)   # 숙임은 12/2에 뺐고, 다리 꼬기는 12/6부터 왼 · 오른만
 
+    def test_alert_topic_and_color(self):
+        self.assertEqual(self.m.ALERT_TOPIC, b"khu/pcomp/seogh/alert")
+        self.assertEqual(self.m.scale(self.m.ALERT_COLOR), (26, 0, 0))   # 빨강, 자세 색과 같은 밝기 0.1
+
+    def test_parse_alert(self):
+        self.assertIs(self.m.parse_alert(b'{"alert": true, "t": 1}'), True)
+        self.assertIs(self.m.parse_alert(b'{"alert": false, "t": 1}'), False)
+        for bad in (b'{"alert": 1}', b'{"alert": "true"}', b'{"posture": "good"}', b'not json', b'[1]', b'null'):
+            self.assertIsNone(self.m.parse_alert(bad), bad)
+
+    def test_twin_publishes_the_alert_topic(self):
+        html = (SOURCE.parents[1] / "posture-twin.html").read_text(encoding="utf-8")
+        self.assertIn("alert: base + '/alert'", html)
+        self.assertIn("JSON.stringify({ alert: on", html)
+
     def test_twin_sends_the_same_posture_keys(self):
         html = (SOURCE.parents[1] / "posture-twin.html").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"key: '(\w+)'", html)), set(self.m.POSTURE_COLORS))

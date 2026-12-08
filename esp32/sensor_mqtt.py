@@ -1,5 +1,6 @@
 # 방석 압력센서 4개 값을 EMQX Cloud로 0.2초마다 보내고 (과제 ①: 누르면 트윈 원판 색이 바뀜),
 # 트윈에서 고른 자세 색으로 내장 LED를 켠다 (과제 ②: 트윈 → ESP32 LED).
+# 12/8: 트윈이 부적절한 자세 알림을 띄우면 /alert {"alert": true}를 보내고, 그동안 LED는 빨강 (꺼지면 자세 색으로).
 
 import json
 import os
@@ -18,6 +19,7 @@ BROKER = "d67192c0.ala.asia-southeast1.emqxsl.com"
 PORT = 8883
 SENSOR_TOPIC = b"khu/pcomp/seogh/sensor"
 POSTURE_TOPIC = b"khu/pcomp/seogh/posture"
+ALERT_TOPIC = b"khu/pcomp/seogh/alert"
 PINS = [1, 7, 3, 5]   # 트윈 원판 1~4 = 왼 허벅지 · 오른 허벅지 · 왼 엉덩이 · 오른 엉덩이 (빵판 왼쪽 3 · 9 · 5 · 7번 줄)
 PUBLISH_MS = 200      # EMQX Serverless는 초당 10개까지 받는다
 LED_PIN = 48
@@ -30,10 +32,24 @@ POSTURE_COLORS = {
     "perch": (160, 0, 255),   # 걸터앉기: 보라
     "empty": (0, 0, 0),       # 자리 비움: 끔
 }
+ALERT_COLOR = (255, 0, 0)     # 부적절한 자세 알림 중: 빨강 (자세 색보다 먼저)
+
+
+def scale(rgb, brightness=LED_BRIGHTNESS):
+    return tuple(int(v * brightness + 0.5) for v in rgb)
 
 
 def posture_to_rgb(posture, brightness=LED_BRIGHTNESS):
-    return tuple(int(v * brightness + 0.5) for v in POSTURE_COLORS[posture])
+    return scale(POSTURE_COLORS[posture], brightness)
+
+
+def parse_alert(msg):
+    # {"alert": true} → True, {"alert": false} → False, 그 밖은 None (무시)
+    try:
+        alert = json.loads(msg)["alert"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return alert if isinstance(alert, bool) else None
 
 
 def parse_posture(msg):
@@ -81,12 +97,24 @@ def main():
         adc.atten(ADC.ATTN_11DB)   # 0~약 3.1V를 0~4095로 읽는다
         adcs.append(adc)
     led = NeoPixel(Pin(LED_PIN, Pin.OUT), 1)
+    state = {"posture": (0, 0, 0), "alert": False}   # 마지막 자세 색 · 알림 중인지
+
+    def show_led():
+        led[0] = scale(ALERT_COLOR) if state["alert"] else state["posture"]
+        led.write()
 
     def on_message(topic, msg):
+        if topic == ALERT_TOPIC:
+            alert = parse_alert(msg)
+            if alert is not None:
+                state["alert"] = alert
+                show_led()
+                print("alert", alert, "-> LED", led[0])
+            return
         posture = parse_posture(msg)
         if posture is not None:
-            led[0] = posture_to_rgb(posture)
-            led.write()
+            state["posture"] = posture_to_rgb(posture)
+            show_led()
             print("posture", posture, "-> LED", led[0])
 
     wlan = connect_wifi()
@@ -99,6 +127,7 @@ def main():
     client = make_client(on_message)
     client.connect()
     client.subscribe(POSTURE_TOPIC)   # 트윈이 남겨 둔(retain) 마지막 자세가 바로 들어온다
+    client.subscribe(ALERT_TOPIC)     # 알림도 retain: 보드를 나중에 켜도 지금 알림 중인지 안다
     print("MQTT connected")
 
     count = 0
