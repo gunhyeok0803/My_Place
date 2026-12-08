@@ -500,9 +500,21 @@ function resetAlert() {
   $('warn').hidden = true;
   showAlertTime();
 }
+function notify(title, body) {   // 브라우저 알림 (권한이 없으면 아무것도 안 함). 같은 tag라 새 알림이 앞 알림을 바꾼다
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, { body, tag: 'posture-alert', renotify: true });
+    n.onclick = () => { window.focus(); n.close(); };   // 알림을 누르면 이 탭으로
+  } catch { /* 알림 실패 → 화면 경고만 */ }
+}
 function updateAlert(key, since) {   // since = 이 확정 자세가 실제로 시작된 시각 (확정까지 기다린 10초도 센다)
   const now = Date.now();
-  if (!BAD.includes(key)) { resetAlert(); return; }   // 바른 자세 · 자리 비움 → 다 지우고 다음엔 0초부터
+  if (!BAD.includes(key)) {
+    // 알림을 받은 뒤 바른 자세가 확정되면 한 번 알려 준다 (12/8 사용자: 바르게 앉았는지 트윈 화면에 들어가 봐야 해서).
+    // 알림 없이 끝난 짧은 다리 꼬기 뒤나 자리 비움에는 안 보낸다 (자리를 떴으면 볼 사람이 없음)
+    if (alertOn && key === 'good') notify('바른 자세', '바른 자세로 돌아왔어요. 알림 시간을 0초부터 다시 셉니다.');
+    resetAlert(); return;                             // 바른 자세 · 자리 비움 → 다 지우고 다음엔 0초부터
+  }
   if (badSince === null) badSince = since;            // 처음 나왔을 때만 (다리 꼬기 → 걸터앉기는 이어서 센다)
   if (key !== badKey) { badKey = key; postureSince = since; }   // 종류가 바뀌면 지금 자세 시간만 0초부터
   showAlertTime();
@@ -512,12 +524,7 @@ function updateAlert(key, since) {   // since = 이 확정 자세가 실제로 �
   if (!alertOn) publishAlert(true);                            // 알림이 처음 뜰 때 한 번 → LED 빨강
   if (lastAlertAt !== null && now - lastAlertAt < REPEAT_MS) return;   // 마지막 알림에서 3분이 안 됨
   lastAlertAt = now;
-  if ('Notification' in window && Notification.permission === 'granted') {
-    try {
-      const n = new Notification('부적절한 자세 알림', { body: text, tag: 'posture-alert', renotify: true });
-      n.onclick = () => { window.focus(); n.close(); };   // 알림을 누르면 이 탭으로
-    } catch { /* 알림 실패 → 화면 경고만 */ }
-  }
+  notify('부적절한 자세 알림', text);
 }
 function setAlertMode(mode) {
   alertMode = mode;
