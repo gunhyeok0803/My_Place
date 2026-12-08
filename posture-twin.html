@@ -189,7 +189,7 @@
     </div>
   </section>
   <section class="block rules" id="judge"><div><h2>자세 5가지를<br>방석 압력으로 가려요</h2></div>
-    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움: 가장 큰 센서 &lt;</span><b id="jTop">—</b></div><div class="r"><span>왼다리 꼬기: 왼쪽 힘 비중 &lt;</span><b id="jLRl">—</b></div><div class="r"><span>오른다리 꼬기: 왼쪽 힘 비중 &gt;</span><b id="jLRr">—</b></div><div class="r"><span>걸터앉기: 앞쪽 힘 비중 &gt;</span><b id="jFB">—</b></div></div>
+    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움: 가장 큰 센서 &lt;</span><b id="jTop">—</b></div><div class="r"><span>왼다리 꼬기: 왼쪽 힘 비중 &lt;</span><b id="jLRl">—</b></div><div class="r"><span>오른다리 꼬기: 왼쪽 힘 비중 &gt;</span><b id="jLRr">—</b></div><div class="r"><span>걸터앉기: 앞쪽 힘 비중 &gt;</span><b id="jFB">—</b></div><div class="r"><span>자세 바뀜: 같은 판정이 이어진 시간 ≥</span><b id="jHold">—</b></div></div>
   </section>
   <section class="block member" id="alert"><div class="mcard"><span class="w">부적절한 자세 알림</span><b id="alertCard">— / 3:00</b></div>
     <div><h3 id="alertTitle">부적절한 자세가 3분 이어지면 알려요</h3>
@@ -420,7 +420,21 @@ function judgePosture([thighL, thighR, hipL, hipR]) {
   return 'good';
 }
 const pct = v => Math.round(v * 100) + '%';   // 0.362 → "36%" (화면에는 %로, 코드에는 소수 그대로)
+// 칸 ⑤ 깜빡임 방지 (12/8, plan.md 규칙 3 "같은 상태가 약 10초 이어져야 상태 전환"): 0.2초마다 나오는 판정이
+// 지금 보이는 자세와 다르면 바로 바꾸지 않고, 같은 판정이 HOLD_MS 이어졌을 때만 화면 자세 · 사람 모형 · 알림을 바꾼다.
+// 원판 색 · 무게 중심점 · 숫자는 값이 오는 즉시 바뀐다 (1초 반영은 이쪽, plan.md "1초 실시간 기준").
+const HOLD_MS = 10 * 1000;
+let shownKey = null, shownSince = null;   // 확정된 자세(화면에 보이는 것)와 그 자세가 실제로 시작된 시각
+let candKey = null, candSince = null;     // 확정과 다른 판정이 나오는 중이면: 그 판정과 처음 나온 시각
+function holdPosture(key, now) {
+  if (shownKey === null) { shownKey = key; shownSince = now; return; }   // 연결 뒤 첫 값은 바로 확정 (바꿀 자세가 없음)
+  if (key === shownKey) { candKey = candSince = null; return; }         // 확정과 같은 판정이 한 번 나오면 바뀌던 것은 취소
+  if (key !== candKey) { candKey = key; candSince = now; }               // 다른 판정으로 바뀌면 그때부터 다시 센다
+  if (now - candSince >= HOLD_MS) { shownKey = key; shownSince = candSince; candKey = candSince = null; }   // 시작 시각은 처음 나온 때로
+}
+function resetHold() { shownKey = shownSince = candKey = candSince = null; }
 $('jTop').textContent = JUDGE.top; $('jLRl').textContent = pct(JUDGE.lrLow); $('jLRr').textContent = pct(JUDGE.lrHigh); $('jFB').textContent = pct(JUDGE.fb);   // 판정 기준 표에 표시
+$('jHold').textContent = HOLD_MS / 1000 + '초';
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
 const POSTURES = [   // 색 = ESP32 LED 색
   { key: 'good', name: '바른 자세', color: '#30D158' },
@@ -450,7 +464,7 @@ postureBtns.onclick = e => { const i = [...postureBtns.children].indexOf(e.targe
 
 // 칸 ⑥ 부적절한 자세 알림 (12/7, learning/06-posture-alert/alert-mini.html 로직 그대로): showSeat()가 0.2초마다 판정 결과를 넣는다.
 // 다리 꼬기 · 걸터앉기가 이어진 전체 시간이 알림 시간을 넘으면 화면 경고 + 브라우저 알림, 그 뒤 3분마다 다시 알림.
-// 바른 자세 · 자리 비움이 한 번이라도 나오면 0초부터 다시 센다 (10초 유지 · 깜빡임 방지는 칸 ⑤에서).
+// 확정된 자세(위 holdPosture)를 넣으므로 바른 자세 · 자리 비움이 10초 이어져야 0초부터 다시 센다 (0.2초 튄 판정으로는 안 지워짐).
 const ALERT_MODES = { real: { ms: 3 * 60 * 1000, label: '3분' }, demo: { ms: 20 * 1000, label: '20초 (시연)' } };   // 시연 20초 (12/7 사용자)
 const REPEAT_MS = 3 * 60 * 1000;                         // 재알림: 마지막 알림부터 3분
 const BAD = ['cross_left', 'cross_right', 'perch'];      // 부적절한 자세 = 다리 꼬기 왼 · 오른 · 걸터앉기
@@ -471,11 +485,11 @@ function resetAlert() {
   $('warn').hidden = true;
   showAlertTime();
 }
-function updateAlert(key) {
+function updateAlert(key, since) {   // since = 이 확정 자세가 실제로 시작된 시각 (확정까지 기다린 10초도 센다)
   const now = Date.now();
   if (!BAD.includes(key)) { resetAlert(); return; }   // 바른 자세 · 자리 비움 → 다 지우고 다음엔 0초부터
-  if (badSince === null) badSince = now;              // 처음 나왔을 때만 (다리 꼬기 → 걸터앉기는 이어서 센다)
-  if (key !== badKey) { badKey = key; postureSince = now; }   // 종류가 바뀌면 지금 자세 시간만 0초부터
+  if (badSince === null) badSince = since;            // 처음 나왔을 때만 (다리 꼬기 → 걸터앉기는 이어서 센다)
+  if (key !== badKey) { badKey = key; postureSince = since; }   // 종류가 바뀌면 지금 자세 시간만 0초부터
   showAlertTime();
   if (now - badSince < ALERT_MODES[alertMode].ms) return;     // 아직 알림 시간이 안 됨
   const text = `${POSTURES.find(p => p.key === key).name} 자세가 ${spoken(now - postureSince)} 이어졌어요. 바르게 앉아 주세요.`;
@@ -529,18 +543,21 @@ function showSeat() {
   updateDiscColors(seat);
   updateCop(seat);
   seat.forEach((v, i) => { nums[i].textContent = v; bars[i].style.width = (v / 4095 * 100) + '%'; valueTags[i].textContent = v; });
-  const key = judgePosture(seat);
-  setPersonPose(key);                                    // 의자 위 사람 모형도 판정한 자세로
-  updateAlert(key);                                      // 부적절한 자세가 알림 시간만큼 이어지면 경고 · 알림
-  $('pose').textContent = POSTURES.find(p => p.key === key).name;
+  const now = Date.now();
+  holdPosture(judgePosture(seat), now);                  // 같은 판정이 10초 이어져야 자세가 바뀜 (칸 ⑤)
+  const name = k => POSTURES.find(p => p.key === k).name;
+  setPersonPose(shownKey);                               // 의자 위 사람 모형도 확정된 자세로
+  updateAlert(shownKey, shownSince);                     // 부적절한 자세가 알림 시간만큼 이어지면 경고 · 알림
+  $('pose').textContent = name(shownKey);
   $('poseMap').textContent = $('pose').textContent;
-  $('poseSub').textContent = '지금 자세';
+  $('poseSub').textContent = candKey === null ? '지금 자세'   // 바뀌는 중이면 무엇으로 몇 초째인지 보인다
+    : `${name(candKey)} ${Math.floor((now - candSince) / 1000)}초 / ${HOLD_MS / 1000}초 → 바뀜`;
 }
 function disconnect(notify = true) {
   const old = client; client = null;
   if (old) { old.removeAllListeners(); old.end(true); }
   brokerUI.lock(false); $('idInput').disabled = false; $('connect').disabled = false; $('disconnect').disabled = true;
-  resetAlert();                                          // 끊으면 값이 안 오니 알림 시간도 지운다
+  resetAlert(); resetHold();                             // 끊으면 값이 안 오니 알림 시간 · 확정 자세도 지운다
   if (notify) setConn('연결 끊김', false);
 }
 function connect() {
