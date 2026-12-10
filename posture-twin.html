@@ -588,7 +588,7 @@ function setConn(text, live) {
 // (12/8 평소 기록: 오른다리 꼬기 66초 동안 오른 허벅지 0, 나머지 셋은 세게 눌림). 그래서 사람이 하나씩 눌러 본다:
 // 시작할 때 값보다 RISE_MIN 넘게 오르면 ✓, CHECK_MS 안에 안 오르면 ✗ (선이 빠졌거나 고장). 판정 · 알림은 건드리지 않는다.
 const CHECK_MS = 30 * 1000;
-const RISE_MIN = 500;   // 임시값 — 손으로 네 곳을 눌러 본 값을 보고 사용자가 정함
+const RISE_MIN = 500;   // 12/10 실물 시험 뒤 사용자 결정: 손으로 누르면 +1590~3303 오르고, 안 누른 센서는 최대 +270 (손 뗀 뒤 천천히) → 그 사이
 const SENSOR_NAMES = ['1 왼 허벅지', '2 오른 허벅지', '3 왼 엉덩이', '4 오른 엉덩이'];
 let check = null;       // 점검 중: { base, max, until }
 const checkRows = [...document.querySelectorAll('#checkList b')];
