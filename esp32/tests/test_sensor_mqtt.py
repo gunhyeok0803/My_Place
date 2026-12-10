@@ -16,12 +16,67 @@ class FakeTlsContext:
         self.verify_mode = "default"
 
 
+class FakeMqttException(Exception):
+    pass
+
+
+class FakeSock:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
 class FakeMqttClient:
+    fail_connect = None   # 시험마다 connect에서 낼 예외 (None이면 성공)
+
     def __init__(self, client_id, server, **kwargs):
         self.client_id, self.server, self.kwargs, self.callback = client_id, server, kwargs, None
+        self.sock, self.subscribed, self.timeout = None, [], None
+        FakeMqttClient.last = self
 
     def set_callback(self, callback):
         self.callback = callback
+
+    def connect(self, timeout=None):
+        self.sock, self.timeout = FakeSock(), timeout
+        if FakeMqttClient.fail_connect:
+            raise FakeMqttClient.fail_connect
+
+    def subscribe(self, topic):
+        self.subscribed.append(topic)
+
+
+class FakeClock:
+    """time.ticks_ms · sleep_ms 대신: 잠든 만큼 시계가 간다."""
+    def __init__(self):
+        self.now = 0
+
+    def ticks_ms(self):
+        return self.now
+
+    def ticks_diff(self, a, b):
+        return a - b
+
+    def sleep_ms(self, ms):
+        self.now += ms
+
+
+class FakeWlan:
+    def __init__(self, joins_after_ms=None, clock=None):
+        self.joins_after_ms, self.clock, self.calls = joins_after_ms, clock, []
+        self.started = None
+
+    def isconnected(self):
+        return self.started is not None and self.joins_after_ms is not None and self.clock.now - self.started >= self.joins_after_ms
+
+    def disconnect(self):
+        self.calls.append("disconnect")
+
+    def connect(self, ssid, password):
+        self.calls.append("connect")
+        self.started = self.clock.now
 
 
 def load_module():
@@ -30,6 +85,7 @@ def load_module():
     stubs["machine"].ADC = stubs["machine"].Pin = object
     stubs["neopixel"].NeoPixel = object
     stubs["umqtt.simple"].MQTTClient = FakeMqttClient
+    stubs["umqtt.simple"].MQTTException = FakeMqttException
     stubs["ubinascii"].hexlify = lambda data: data.hex().encode()
     stubs["secrets"].WIFI_SSID = stubs["secrets"].WIFI_PASSWORD = ""
     stubs["secrets"].MQTT_USER, stubs["secrets"].MQTT_PASSWORD = "board", "pw"
@@ -94,6 +150,52 @@ class SensorMqttTests(unittest.TestCase):
     def test_twin_sends_the_same_posture_keys(self):
         html = (SOURCE.parents[1] / "posture-twin.html").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"key: '(\w+)'", html)), set(self.m.POSTURE_COLORS))
+
+
+class ReconnectTests(unittest.TestCase):
+    """칸 ⑧ (12/10): 끊겨도 멈추지 않고 다시 붙는 부분."""
+    @classmethod
+    def setUpClass(cls):
+        cls.m = load_module()
+
+    def setUp(self):
+        self.clock = FakeClock()
+        self.m.time = self.clock
+        FakeMqttClient.fail_connect = None
+
+    def test_wifi_timeout_returns_false_instead_of_stopping(self):
+        wlan = FakeWlan(joins_after_ms=None, clock=self.clock)   # 핫스팟이 꺼져 있음
+        self.assertFalse(self.m.connect_wifi(wlan))               # 예전에는 RuntimeError로 보드가 멈췄다
+        self.assertGreaterEqual(self.clock.now, self.m.WIFI_TIMEOUT_MS)
+
+    def test_wifi_joins_when_hotspot_comes_back(self):
+        wlan = FakeWlan(joins_after_ms=3000, clock=self.clock)
+        self.assertTrue(self.m.connect_wifi(wlan))
+        self.assertEqual(wlan.calls, ["disconnect", "connect"])   # 남은 시도를 정리하고 새로 붙는다
+
+    def test_mqtt_reconnect_subscribes_both_topics_again(self):
+        client = self.m.connect_mqtt(lambda t, m: None)
+        self.assertEqual(client.subscribed, [self.m.POSTURE_TOPIC, self.m.ALERT_TOPIC])   # retain된 자세 · 알림이 다시 들어온다
+        self.assertEqual(client.timeout, self.m.MQTT_TIMEOUT_S)
+
+    def test_failed_mqtt_connect_closes_its_socket(self):
+        for err in (OSError("no route"), FakeMqttException(3)):
+            FakeMqttClient.fail_connect = err
+            with self.assertRaises(type(err)):
+                self.m.connect_mqtt(lambda t, m: None)
+            self.assertTrue(FakeMqttClient.last.sock.closed)   # 반쯤 열린 소켓을 남기지 않는다
+
+    def test_close_quietly_ignores_dead_or_missing_socket(self):
+        client = FakeMqttClient(b"id", "host")
+        self.m.close_quietly(client)          # sock이 None이어도 그냥 넘어간다
+        client.sock = FakeSock()
+        self.m.close_quietly(client)
+        self.assertTrue(client.sock.closed)
+
+    def test_retry_matches_twin_and_link_color_is_blue(self):
+        html = (SOURCE.parents[1] / "posture-twin.html").read_text(encoding="utf-8")
+        self.assertIn(f"reconnectPeriod: {self.m.RETRY_MS}", html)
+        self.assertEqual(self.m.scale(self.m.LINK_COLOR), (0, 0, 26))
 
 
 if __name__ == "__main__":

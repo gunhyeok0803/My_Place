@@ -116,6 +116,8 @@
   .alertctl { display: flex; align-items: center; gap: var(--element-gap); flex-wrap: wrap; margin-top: 16px; font-size: 13px; }
   .alertctl .btn.on { background: var(--color-carbon-black); color: var(--color-paper-white); border-color: var(--color-carbon-black); }
   #alertPerm { color: var(--color-zinc-gray); font-size: 13px; margin-top: 8px; }
+  #check .lead, #checkState { color: var(--color-zinc-gray); font-size: 13px; margin-top: 12px; max-width: 520px; }
+  #checkList b.ok { color: #30D158; } #checkList b.bad { color: #FF3B30; }
 
   /* 연결 */
   .foot { margin-top: var(--section-gap); background: var(--color-fog-gray); padding: 40px 0 48px; }
@@ -196,6 +198,12 @@
       <div class="alertctl"><span>알림 시간</span><button class="btn line sm" data-mode="real">실제 3분</button><button class="btn line sm" data-mode="demo">시연 10초</button></div>
       <div class="cta"><button id="askPerm" class="btn carbon lg" hidden>브라우저 알림 허용</button><a class="btn line lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 →</a></div>
       <p id="alertPerm"></p></div>
+  </section>
+  <section class="block rules" id="check"><div><h2>센서가 빠졌는지<br>눌러서 확인해요</h2>
+      <p class="lead">안 누른 센서와 빠진 센서는 둘 다 0으로 읽혀서, 앉은 값만으로는 가릴 수 없어요. 의자에서 일어나 점검을 시작하고 방석 네 곳을 손으로 하나씩 눌러 보세요.</p>
+      <div class="cta"><button id="checkBtn" class="btn carbon lg">센서 점검 시작</button></div>
+      <p id="checkState">점검 전</p></div>
+    <div class="vals" id="checkList"><div class="k">점검을 시작한 때 값 → 누른 최고 값</div><div class="r"><span>1 왼 허벅지</span><b>—</b></div><div class="r"><span>2 오른 허벅지</span><b>—</b></div><div class="r"><span>3 왼 엉덩이</span><b>—</b></div><div class="r"><span>4 오른 엉덩이</span><b>—</b></div></div>
   </section>
 </div>
 <div class="foot" id="conn"><div class="wrap"><h4>연결</h4>
@@ -434,6 +442,14 @@ function holdPosture(key, now) {
 }
 let sentKey = null;                       // LED(/posture)로 마지막에 보낸 확정 자세
 function resetHold() { shownKey = shownSince = candKey = candSince = sentKey = null; }
+// 칸 ⑧ (12/10 핫스팟 끄기 시험에서 찾음): 보드 값이 끊긴 동안에도 시계는 가서, 다시 들어온 첫 값에서 끊기기 직전 판정(걸터앉기)이
+// 4분 넘게 이어진 것으로 계산돼 바로 확정 · 알림이 떴다. 끊긴 시간은 자세를 본 시간이 아니므로 바뀌던 판정 · 알림 시간을 지금부터 다시 센다
+// (확정 자세는 그대로 두고 시작 시각만 지금으로).
+function restartAfterGap(now) {
+  candKey = candSince = null;
+  if (shownKey !== null) shownSince = now;
+  resetAlert();
+}
 $('jTop').textContent = JUDGE.top; $('jLRl').textContent = pct(JUDGE.lrLow); $('jLRr').textContent = pct(JUDGE.lrHigh); $('jFB').textContent = pct(JUDGE.fb);   // 판정 기준 표에 표시
 $('jHold').textContent = HOLD_MS / 1000 + '초';
 // 자세를 고르면 /posture로 보내고, ESP32가 그 자세 색으로 LED를 켠다
@@ -562,6 +578,34 @@ function setConn(text, live) {
   $('connState').textContent = text;
   $('sensorPill').innerHTML = `<i style="background:${live ? '#30D158' : '#6E6E73'}"></i>${live ? 'MQTT 연결됨' : '센서 연결 전'}`;
 }
+// 센서 점검 (12/10 칸 ⑤, 사용자 결정 "점검 버튼"): 안 누른 센서와 빠진 센서는 회로상 둘 다 0이라 판정으로는 못 가린다
+// (12/8 평소 기록: 오른다리 꼬기 66초 동안 오른 허벅지 0, 나머지 셋은 세게 눌림). 그래서 사람이 하나씩 눌러 본다:
+// 시작할 때 값보다 RISE_MIN 넘게 오르면 ✓, CHECK_MS 안에 안 오르면 ✗ (선이 빠졌거나 고장). 판정 · 알림은 건드리지 않는다.
+const CHECK_MS = 30 * 1000;
+const RISE_MIN = 500;   // 임시값 — 손으로 네 곳을 눌러 본 값을 보고 사용자가 정함
+const SENSOR_NAMES = ['1 왼 허벅지', '2 오른 허벅지', '3 왼 엉덩이', '4 오른 엉덩이'];
+let check = null;       // 점검 중: { base, max, until }
+const checkRows = [...document.querySelectorAll('#checkList b')];
+function showCheck(done) {
+  const ok = i => check.max[i] - check.base[i] >= RISE_MIN;
+  checkRows.forEach((b, i) => { b.textContent = `${check.base[i]} → ${check.max[i]} ${ok(i) ? '✓' : done ? '✗' : ''}`; b.className = ok(i) ? 'ok' : done ? 'bad' : ''; });
+  const bad = SENSOR_NAMES.filter((_, i) => !ok(i));
+  if (!done) { $('checkState').textContent = `눌러 보세요 · ✓ ${4 - bad.length}/4 · 남은 시간 ${Math.ceil((check.until - Date.now()) / 1000)}초`; return; }
+  $('checkState').textContent = bad.length ? `${bad.join(' · ')}: 눌러도 안 올라옴 → 선이 빠졌거나 고장` : '4개 모두 눌림 ✓';
+  check = null; $('checkBtn').disabled = false;
+}
+function updateCheck() {                                 // 값이 올 때마다 · 0.25초마다
+  if (!check) return;
+  if (seat) seat.forEach((v, i) => { check.max[i] = Math.max(check.max[i], v); });
+  const allOk = check.max.every((v, i) => v - check.base[i] >= RISE_MIN);
+  showCheck(allOk || Date.now() >= check.until);
+}
+$('checkBtn').onclick = () => {
+  if (!seat || Date.now() - lastAt > STALE_S * 1000) { $('checkState').textContent = '센서 값이 안 와요 → 보드 연결부터 확인하세요'; return; }
+  check = { base: [...seat], max: [...seat], until: Date.now() + CHECK_MS };
+  $('checkBtn').disabled = true;
+  showCheck(false);
+};
 function showSeat() {
   updateDiscColors(seat);
   updateCop(seat);
@@ -575,6 +619,7 @@ function showSeat() {
   const name = k => POSTURES.find(p => p.key === k).name;
   setPersonPose(shownKey);                               // 의자 위 사람 모형도 확정된 자세로
   updateAlert(shownKey, shownSince);                     // 부적절한 자세가 알림 시간만큼 이어지면 경고 · 알림
+  updateCheck();                                         // 센서 점검 중이면 누른 최고 값을 갱신
   $('pose').textContent = name(shownKey);
   $('poseMap').textContent = $('pose').textContent;
   $('poseSub').textContent = candKey === null ? '지금 자세'   // 바뀌는 중이면 무엇으로 몇 초째인지 보인다
@@ -616,7 +661,9 @@ function connect() {
     if (t === topics.sensor) {
       const m = parseSeat(raw);
       if (!m) return;
-      seat = m.seat; lastAt = Date.now(); latency = m.t ? lastAt - m.t : null;
+      const now = Date.now();
+      if (lastAt && now - lastAt > STALE_S * 1000) restartAfterGap(now);   // 보드 값이 끊겼다가 다시 옴 (칸 ⑧)
+      seat = m.seat; lastAt = now; latency = m.t ? lastAt - m.t : null;
       $('lastMsg').textContent = raw;
       showSeat();
     } else if (t === topics.posture && !postureSynced) {
@@ -638,10 +685,15 @@ function connect() {
 $('connect').addEventListener('click', connect);
 $('disconnect').addEventListener('click', () => disconnect());
 addEventListener('pagehide', () => disconnect(false));
+const STALE_S = 3;   // 보드는 0.2초마다 보내니 3초 = 15개를 연달아 못 받음
 setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보낸 쪽 시각 t 기준, 같은 기기면 정확)
   if (!lastAt) return;
   const ago = (Date.now() - lastAt) / 1000;
   status.textContent = `마지막 수신 ${ago < 1 ? '방금' : ago.toFixed(0) + '초 전'}` + (latency !== null && latency >= 0 ? ` · 지연 ${latency} ms` : '');
+  // 칸 ⑧ (12/10): 트윈은 브로커에 붙어 있는데 보드 값이 STALE_S초 넘게 안 오면 보드 쪽이 끊긴 것 (보드는 LED 파랑으로 다시 붙는 중)
+  if (client?.connected) $('sensorPill').innerHTML = ago > STALE_S
+    ? `<i style="background:#FF9F0A"></i>보드 값 끊김 · ${ago.toFixed(0)}초` : '<i style="background:#30D158"></i>MQTT 연결됨';
+  updateCheck();                                         // 값이 안 와도 점검 시간이 끝나면 결과를 낸다
 }, 250);
 
 const tmp = new THREE.Vector3();

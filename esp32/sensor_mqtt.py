@@ -1,7 +1,10 @@
 # 방석 압력센서 4개 값을 EMQX Cloud로 0.2초마다 보내고 (과제 ①: 누르면 트윈 원판 색이 바뀜),
 # 트윈에서 고른 자세 색으로 내장 LED를 켠다 (과제 ②: 트윈 → ESP32 LED).
 # 12/8: 트윈이 부적절한 자세 알림을 띄우면 /alert {"alert": true}를 보내고, 그동안 LED는 빨강 (꺼지면 자세 색으로).
+# 12/10 칸 ⑧: Wi-Fi나 브로커 연결이 끊기면 멈추지 않고 RETRY_MS마다 다시 연결한다 (그동안 LED 파랑).
+#   다시 붙으면 트윈이 retain으로 남겨 둔 마지막 자세 · 알림이 바로 들어와 LED 색이 돌아온다.
 
+import gc
 import json
 import os
 import ssl
@@ -13,7 +16,7 @@ import secrets
 import ubinascii
 from machine import ADC, Pin
 from neopixel import NeoPixel
-from umqtt.simple import MQTTClient
+from umqtt.simple import MQTTClient, MQTTException
 
 BROKER = "d67192c0.ala.asia-southeast1.emqxsl.com"
 PORT = 8883
@@ -33,6 +36,10 @@ POSTURE_COLORS = {
     "empty": (0, 0, 0),       # 자리 비움: 끔
 }
 ALERT_COLOR = (255, 0, 0)     # 부적절한 자세 알림 중: 빨강 (자세 색보다 먼저)
+LINK_COLOR = (0, 0, 255)      # 연결 중 · 재연결 중: 파랑 (알림 · 자세 색보다 먼저. 끊긴 동안은 트윈 판정을 못 받으니까)
+RETRY_MS = 2000               # 끊긴 뒤 다시 연결을 시도하는 간격 (트윈 mqtt.js reconnectPeriod 2000과 같게)
+WIFI_TIMEOUT_MS = 20000       # 핫스팟을 찾는 데 이만큼 기다리고, 안 되면 RETRY_MS 뒤 다시
+MQTT_TIMEOUT_S = 10           # 브로커가 이 시간 안에 답하지 않으면 끊긴 것으로 본다
 
 
 def scale(rgb, brightness=LED_BRIGHTNESS):
@@ -60,18 +67,23 @@ def parse_posture(msg):
     return posture if isinstance(posture, str) and posture in POSTURE_COLORS else None
 
 
-def connect_wifi():
-    wlan = network.WLAN(network.STA_IF)
-    wlan.active(True)
-    if not wlan.isconnected():
+def connect_wifi(wlan, timeout_ms=WIFI_TIMEOUT_MS):
+    # 붙으면 True, 시간 안에 못 붙으면 False (예전처럼 멈추지 않고 main이 RETRY_MS 뒤 다시 부른다)
+    if wlan.isconnected():
+        return True
+    try:
+        wlan.disconnect()    # 끊긴 핫스팟에 붙으려던 시도가 남아 있으면 정리하고 처음부터
         wlan.connect(secrets.WIFI_SSID, secrets.WIFI_PASSWORD)
-        start = time.ticks_ms()
-        while not wlan.isconnected():
-            if time.ticks_diff(time.ticks_ms(), start) > 20000:
-                raise RuntimeError("Wi-Fi timeout")
-            time.sleep_ms(200)
+    except OSError as e:
+        print("Wi-Fi connect error", e)
+    start = time.ticks_ms()
+    while not wlan.isconnected():
+        if time.ticks_diff(time.ticks_ms(), start) > timeout_ms:
+            print("Wi-Fi timeout")
+            return False
+        time.sleep_ms(200)
     print("Wi-Fi connected")
-    return wlan
+    return True
 
 
 def make_client(on_message):
@@ -82,6 +94,28 @@ def make_client(on_message):
                         password=secrets.MQTT_PASSWORD, keepalive=30, ssl=tls)
     client.set_callback(on_message)
     return client
+
+
+def connect_mqtt(on_message):
+    # 새 클라이언트로 브로커에 붙고 두 토픽을 다시 구독한다. 실패하면 소켓을 닫고 OSError · MQTTException을 그대로 올린다
+    gc.collect()   # 암호화 연결(TLS)은 메모리를 많이 써서, 다시 붙기 전에 앞 연결이 남긴 것을 치운다
+    client = make_client(on_message)
+    try:
+        client.connect(timeout=MQTT_TIMEOUT_S)
+        client.subscribe(POSTURE_TOPIC)   # 트윈이 남겨 둔(retain) 마지막 자세가 바로 들어온다
+        client.subscribe(ALERT_TOPIC)     # 알림도 retain: 보드를 나중에 켜도 · 다시 붙어도 지금 알림 중인지 안다
+    except (OSError, MQTTException):
+        close_quietly(client)
+        raise
+    return client
+
+
+def close_quietly(client):
+    # 끊긴 연결은 disconnect 패킷도 못 보내니 소켓만 닫는다 (이미 닫혔으면 무시)
+    try:
+        client.sock.close()
+    except (OSError, AttributeError):
+        pass
 
 
 def now_ms():
@@ -97,10 +131,13 @@ def main():
         adc.atten(ADC.ATTN_11DB)   # 0~약 3.1V를 0~4095로 읽는다
         adcs.append(adc)
     led = NeoPixel(Pin(LED_PIN, Pin.OUT), 1)
-    state = {"posture": (0, 0, 0), "alert": False}   # 마지막 자세 색 · 알림 중인지
+    state = {"posture": (0, 0, 0), "alert": False, "linked": False}   # 마지막 자세 색 · 알림 중인지 · 브로커에 붙어 있는지
 
     def show_led():
-        led[0] = scale(ALERT_COLOR) if state["alert"] else state["posture"]
+        if not state["linked"]:
+            led[0] = scale(LINK_COLOR)
+        else:
+            led[0] = scale(ALERT_COLOR) if state["alert"] else state["posture"]
         led.write()
 
     def on_message(topic, msg):
@@ -117,30 +154,50 @@ def main():
             show_led()
             print("posture", posture, "-> LED", led[0])
 
-    wlan = connect_wifi()
-    try:
-        ntptime.settime()
-        has_time = True
-    except OSError:
-        has_time = False
-
-    client = make_client(on_message)
-    client.connect()
-    client.subscribe(POSTURE_TOPIC)   # 트윈이 남겨 둔(retain) 마지막 자세가 바로 들어온다
-    client.subscribe(ALERT_TOPIC)     # 알림도 retain: 보드를 나중에 켜도 지금 알림 중인지 안다
-    print("MQTT connected")
-
+    wlan = network.WLAN(network.STA_IF)
+    wlan.active(True)
+    client = None
+    has_time = False
     count = 0
     try:
         while True:
+            if client is None:   # 처음 켰을 때 · 끊긴 뒤: 붙을 때까지 RETRY_MS마다 다시
+                state["linked"] = False
+                show_led()
+                if not connect_wifi(wlan):
+                    time.sleep_ms(RETRY_MS)
+                    continue
+                if not has_time:   # 시각은 한 번만 맞추면 된다 (실패하면 다음 연결 때 다시)
+                    try:
+                        ntptime.settime()
+                        has_time = True
+                    except OSError:
+                        pass
+                try:
+                    client = connect_mqtt(on_message)
+                except (OSError, MQTTException) as e:   # 브로커가 안 받아 줌 (MQTTException 숫자 = 거절 이유)
+                    print("MQTT connect failed", e)
+                    client = None
+                    time.sleep_ms(RETRY_MS)
+                    continue
+                state["linked"] = True
+                show_led()
+                print("MQTT connected")
+
             start = time.ticks_ms()
-            if not wlan.isconnected():
-                raise RuntimeError("Wi-Fi disconnected")
             msg = {"seat": [adc.read() for adc in adcs]}
             if has_time:
                 msg["t"] = now_ms()
-            client.publish(SENSOR_TOPIC, json.dumps(msg).encode())
-            client.check_msg()   # 받은 메시지가 있으면 on_message 실행
+            try:
+                if not wlan.isconnected():
+                    raise OSError("Wi-Fi lost")
+                client.publish(SENSOR_TOPIC, json.dumps(msg).encode())
+                client.check_msg()   # 받은 메시지가 있으면 on_message 실행
+            except OSError as e:     # 핫스팟 꺼짐 · 브로커 끊김 → 소켓을 닫고 위에서 다시 연결
+                print("connection lost", e)
+                close_quietly(client)
+                client = None
+                continue
             count += 1
             if count % 5 == 0:   # 1초에 한 번 출력
                 print("seat", msg["seat"])
