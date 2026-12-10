@@ -4,7 +4,7 @@ from machine import ADC, Pin
 import time
 
 DURATION_S = 30
-PINS = [1, 7, 3, 5]  # esp32/sensor_mqtt.py와 같은 순서: 왼 허벅지 · 오른 허벅지 · 왼 엉덩이 · 오른 엉덩이
+PINS = [1, 7, 3, 5]  # esp32/main.py와 같은 순서: 왼 허벅지 · 오른 허벅지 · 왼 엉덩이 · 오른 엉덩이
 adcs = []
 for p in PINS:
     a = ADC(Pin(p))

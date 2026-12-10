@@ -3,8 +3,10 @@ esp32/secrets.py
 esp32/backup/
 __pycache__/
 
-# 로컬 전용
+# 로컬 전용 (12/10 정리: 진행 · 인계 기록과 Codex · Pi용 지침은 PC에만)
 proposal/
+PROGRESS.md
+AGENTS.md
 .claude/
 source/local/
 *.blend1

@@ -31,7 +31,7 @@ except ImportError:   # 윈도우가 아니면 창 종소리로
     winsound = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLOUD_HOST = "d67192c0.ala.asia-southeast1.emqxsl.com"   # 보드 sensor_mqtt.py와 같은 EMQX Serverless
+CLOUD_HOST = "d67192c0.ala.asia-southeast1.emqxsl.com"   # 보드 esp32/main.py와 같은 EMQX Serverless
 TRUTH = [("good", "바른 자세"), ("cross_left", "왼다리 꼬기"), ("cross_right", "오른다리 꼬기"), ("perch", "걸터앉기")]
 
 

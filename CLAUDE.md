@@ -1,7 +1,7 @@
 # CLAUDE.md — 자세 습관 알림 의자 트윈 · 학습 튜터 지침
 
 이 저장소(GitHub Pages `My_Place`)는 실감피지컬컴퓨팅(2026-2) 개인 프로젝트다. 이 저장소에서 여는 Claude Code · Pi 세션은 **내 학습 튜터**로 일한다 (둘이 나누는 방식은 9절).
-계획 원문: [proposal/ai-study-plan.md](proposal/ai-study-plan.md) (LMS 제출본) · 전체 설계: [proposal/plan.md](proposal/plan.md) · 학습 기록: [learning/](learning/README.md) · 진행 · 인계: [PROGRESS.md](PROGRESS.md)
+계획 원문: `proposal/ai-study-plan.md` (LMS 제출본, `proposal/` · `PROGRESS.md`는 PC에만 둔다) · 전체 설계: `proposal/plan.md` · 학습 기록: [learning/](learning/README.md) · 진행 · 인계: `PROGRESS.md`
 
 ---
 
@@ -52,7 +52,7 @@
 | 판정 (브라우저 JS) | 좌우 · 앞뒤 비율 → 위에서부터 규칙(자리 비움 → 다리 꼬기 왼 · 오른/센서 확인 → 걸터앉기 → 바른 자세) → 약 10초 유지되면 확정. 기준은 좌우 균형일 때만 저장 |
 | 트윈 화면 | [posture-twin.html](posture-twin.html): 의자를 치우고 다시 찍은 방 스캔(`assets/roomV2.spz`, 뒤집기 없음, 바닥 y −1.55) + Blender 의자(`assets/posture-chair.glb`, 센서를 가리는 등받이만 반투명)를 실제 의자 자리 (−0.043, −1.55, 0.94)에 책상 방향 172°로 배치. 스플랫은 스캔한 눈높이 근처 시점에서만 깨끗하므로 높은 · 가파른 시점은 피한다. 방석 4구역 압력 색상 지도 · 무게 중심점 · 자세 이름 · 센서 상태, 1초 안에 반영. **내 몸을 3D로 재현하지는 않는다** |
 | 유용 기능 | 나쁜 자세가 3분 이어지면 화면 경고 + 브라우저 알림(시연 10초). 12주: 알림 없이 3일 → 중앙값으로 3분 확정. 13주: 알림 켜고 3일 → 나쁜 자세 시간이 줄었나 비교 |
-| 관련 파일 | `posture-twin.html` (의자 트윈, MQTT로 센서 값 표시만 — 색상 지도 ②와 판정 ③은 내가 직접 추가), `posture-send.html` (센서 연결 전 센서값 제어판), `mqtt-broker.js` (공개/클라우드 브로커 선택), `mqtt-pose-twin.html` · `mqtt-pose-send.html` (6 · 7주차 안마의자), `proposal/posture-simulator.html` (판정 원리) |
+| 관련 파일 | `posture-twin.html` (의자 트윈, MQTT로 센서 값 표시만 — 색상 지도 ②와 판정 ③은 내가 직접 추가), `mqtt-broker.js` (공개/클라우드 브로커 선택), `mqtt-pose-twin.html` · `mqtt-pose-send.html` (6 · 7주차 안마의자), `proposal/posture-simulator.html` (판정 원리) |
 
 ## 4. 칸 하나를 배우는 순서
 
@@ -120,7 +120,7 @@ ESP32 BLE 연습(`C:\Users\rnsgu\ESP32_Study\practice\mpu-ble`)에서 쓴 방식
 
 | 항목 | 규칙 |
 |---|---|
-| 이어서 하기 | 시작할 때 [PROGRESS.md](PROGRESS.md)의 "현재 단계"부터. 끝낼 때 현재 단계 · 단계 체크 · 인계 메모를 갱신하고 누가 했는지(Pi / Claude Code) 적는다 |
+| 이어서 하기 | 시작할 때 `PROGRESS.md`의 "현재 단계"부터. 끝낼 때 현재 단계 · 단계 체크 · 인계 메모를 갱신하고 누가 했는지(Pi / Claude Code) 적는다 |
 | 단계 | 하나씩, 내가 말한 범위만. 통과 기준은 내가 실제 장비 · 화면으로 확인하고, 에이전트는 출력을 읽고 판단을 보고한다 |
 | 학습 칸 단계 | 4절 순서를 지킨다: 시작 전 설명 3줄 → 개념 · 힌트 → 코드. 값(저항 · 기준값 · 감쇠 · 주기)은 내가 실험해서 정하고 에이전트는 정해 넣지 않는다. 거꾸로 설명이 끝나야 완료로 표시한다 |
 | 구현 · 서브에이전트 | 구현은 Pi 메인 에이전트가 한다. 서브에이전트는 조사 · 리뷰 · 정리에만 쓴다 |

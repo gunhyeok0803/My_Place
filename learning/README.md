@@ -2,7 +2,7 @@
 
 자세 습관 알림 의자 트윈을 만들며 처음인 것 ①~⑧을 Claude로 배운 기록이다. 최종 발표 "AI로 배운 것"과 AI 사용 내역의 근거가 된다.
 
-- 계획: [ai-study-plan.md](../proposal/ai-study-plan.md) · 튜터 지침: [CLAUDE.md](../CLAUDE.md) (Claude Code) · 설정 기록: [00-setup](00-setup/README.md)
+- 계획: LMS에 낸 AI 학습 계획서 · 튜터 지침: [CLAUDE.md](../CLAUDE.md) (Claude Code) · 설정 기록: [00-setup](00-setup/README.md)
 - **배운 것 = 처음 내 설명과 배운 뒤 내 설명의 차이 + 그 지식으로 내린 결정**
 
 ## 진행 현황

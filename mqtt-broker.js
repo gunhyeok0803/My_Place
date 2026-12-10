@@ -1,4 +1,4 @@
-/* 공개 / 클라우드(EMQX Serverless) 브로커 선택 — mqtt-pose-twin.html · mqtt-pose-send.html 공용.
+/* 공개 / 클라우드(EMQX Serverless) 브로커 선택 — posture-twin.html(최종) · mqtt-pose-twin.html · mqtt-pose-send.html(6주차) 공용.
    배포 주소 · 사용자 이름은 이 기기(localStorage)에 기억한다. 비밀번호는 "이 기기에 비밀번호 저장"을 켰을 때만 저장하고,
    코드와 GitHub에는 넣지 않는다. */
 (() => {

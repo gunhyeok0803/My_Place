@@ -57,6 +57,12 @@
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
   .copy h1 { font-size: var(--text-display); line-height: 1; letter-spacing: -.025em; font-weight: 400; margin-top: 14px; }
   .copy .btns { display: flex; gap: var(--element-gap); margin-top: 28px; }
+  /* 시뮬레이션 (12/10): 보드 · 브로커 없이 자세 버튼으로 값을 넣는다 */
+  .simbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto; }
+  .simbar[hidden] { display: none; }
+  .simbar span { width: 100%; font-size: var(--text-caption); color: rgba(255, 255, 255, .6); }
+  .simbar button { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-buttons); background: rgba(255, 255, 255, .12); color: var(--color-paper-white); }
+  .simbar button.on { background: var(--color-paper-white); color: var(--color-carbon-black); }
   .badge { position: absolute; visibility: hidden; pointer-events: none; }
   .val { position: absolute; transform: translate(-50%, -50%); background: rgba(24, 24, 27, .72); border-radius: var(--radius-pills); padding: 3px 8px; color: var(--color-paper-white); font-family: var(--font-nb-international-mono-pro); font-size: var(--text-caption); letter-spacing: -.006em; line-height: 1.5; display: none; pointer-events: none; }
   .meta { position: absolute; left: 40px; bottom: 28px; display: flex; pointer-events: none; }
@@ -157,7 +163,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.1.0/dist/spark.module.js"}}</script>
 </head>
 <body>
-<div class="ann"><span id="sensorPill"><i></i>센서 연결 전</span><a class="senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 ›</a></div>
+<div class="ann"><span id="sensorPill"><i></i>센서 연결 전</span><a class="simToggle" href="#view" data-label="보드 없이 시뮬레이션 ›">보드 없이 시뮬레이션 ›</a></div>
 <section class="view" id="view" aria-label="내 방 스캔 위 의자 모델과 방석 압력센서 4개 위치">
   <div class="scrim"></div>
   <div class="badge" data-i="0">1</div>
@@ -165,11 +171,12 @@
   <div class="badge" data-i="2">3</div>
   <div class="badge" data-i="3">4</div>
   <div class="val"></div><div class="val"></div><div class="val"></div><div class="val"></div>
-  <nav class="nav"><div class="links"><a href="#view">트윈</a><a href="#judge">판정</a><a href="#conn">연결</a></div><span class="mark">자세 습관 알림 의자</span><div class="right"><a class="ghost senderLink" href="posture-send.html" target="_blank" rel="noopener">제어판</a><a class="btn white sm" href="#conn">센서 연결</a></div></nav>
+  <nav class="nav"><div class="links"><a href="#view">트윈</a><a href="#judge">판정</a><a href="#conn">연결</a></div><span class="mark">자세 습관 알림 의자</span><div class="right"><a class="ghost simToggle" href="#view" data-label="시뮬레이션">시뮬레이션</a><a class="btn white sm" href="#conn">센서 연결</a></div></nav>
   <div class="copy">
     <div class="check">✓ <span id="poseSub">지금 자세</span></div>
     <h1 id="pose">센서 연결 전</h1>
-    <div class="btns"><a class="btn white lg" href="#conn">센서 연결</a><a class="btn glass lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판</a></div>
+    <div class="btns"><a class="btn white lg" href="#conn">센서 연결</a><a class="btn glass lg simToggle" href="#view" data-label="시뮬레이션">시뮬레이션</a></div>
+    <div class="simbar" id="simBar" hidden><span>보드 · 브로커 없이 1차 측정 자세별 평균값을 0.2초마다 넣어요</span></div>
   </div>
   <div class="meta"><div>센서 값<span class="s" id="status">방 스캔 불러오는 중…</span></div><div>부적절한 자세<span class="s" id="alertMeta">— / 3:00</span></div><div>LED<span class="s"><i id="ledSwatch" title="ESP32 LED가 낼 색"></i><span id="postureName">고르기 전</span></span></div></div>
   <div class="warn" id="warn" role="alert" hidden></div>
@@ -196,7 +203,7 @@
   <section class="block member" id="alert"><div class="mcard"><span class="w">부적절한 자세 알림</span><b id="alertCard">— / 3:00</b></div>
     <div><h3 id="alertTitle">부적절한 자세가 3분 이어지면 알려요</h3>
       <div class="alertctl"><span>알림 시간</span><button class="btn line sm" data-mode="real">실제 3분</button><button class="btn line sm" data-mode="demo">시연 10초</button></div>
-      <div class="cta"><button id="askPerm" class="btn carbon lg" hidden>브라우저 알림 허용</button><a class="btn line lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 →</a></div>
+      <div class="cta"><button id="askPerm" class="btn carbon lg" hidden>브라우저 알림 허용</button><a class="btn line lg simToggle" href="#view" data-label="시뮬레이션으로 해 보기 →">시뮬레이션으로 해 보기 →</a></div>
       <p id="alertPerm"></p></div>
   </section>
   <section class="block rules" id="check"><div><h2>센서가 빠졌는지<br>눌러서 확인해요</h2>
@@ -391,7 +398,7 @@ const resize = () => {
 };
 new ResizeObserver(resize).observe(view); resize();
 
-// MQTT: ESP32-S3(보드 없이 시험할 때는 제어판)가 보내는 {"seat":[①,②,③,④], "t": 밀리초}를 받아 보여 주고 자세를 판정한다.
+// MQTT: ESP32-S3가 보내는 (보드 없이는 이 스크립트 아래쪽 시뮬레이션이 같은 형식으로 넣는) {"seat":[①,②,③,④], "t": 밀리초}를 받아 보여 주고 자세를 판정한다.
 // 칸 ②: 원판별 값→색 + 무게 중심점 (면 보간은 안 함). 칸 ③: 판정 v3 = 비율 규칙 (아래 JUDGE, 12/6 1 · 2 · 3차 시험 → judgment-trials.md).
 const $ = id => document.getElementById(id);
 const brokerUI = KhuBroker.mount($('broker'));
@@ -402,8 +409,6 @@ let client = null, topics = {}, seat = null, lastAt = 0, latency = null;
 const validId = id => /^[A-Za-z0-9_-]{1,12}$/.test(id);
 const savedId = () => { try { return localStorage.getItem('khu_week06_id'); } catch { return null; } };
 $('idInput').value = new URLSearchParams(location.search).get('id') || savedId() || 'seogh';
-const syncLink = () => { const id = $('idInput').value.trim(); const href = 'posture-send.html' + (validId(id) ? '?id=' + encodeURIComponent(id) : ''); document.querySelectorAll('.senderLink').forEach(a => { a.href = href; }); };
-$('idInput').addEventListener('input', syncLink); syncLink();
 
 function parseSeat(raw) {
   if (raw.length > 512) return null;
@@ -477,7 +482,7 @@ function showPosture() {
 }
 function publishPosture() {
   const msg = JSON.stringify({ posture: POSTURES[postureIdx].key, t: Date.now() });
-  if (!client?.connected) { $('postureState').textContent = '연결 안 됨 · LED로 보내지 않음'; return; }
+  if (!client?.connected) { $('postureState').textContent = simTimer ? '시뮬레이션 · 보드로 보내지 않음' : '연결 안 됨 · LED로 보내지 않음'; return; }
   client.publish(topics.posture, msg, { qos: 0, retain: true });   // retain: 나중에 켠 ESP32도 마지막 자세를 받는다
   $('postureState').textContent = 'LED로 보냄';
 }
@@ -500,7 +505,7 @@ let alertOn = false;      // 지금 알림 중인지 (ESP32 LED 빨강)
 function publishAlert(on) {   // /alert {"alert": true|false}를 retain으로 → ESP32가 알림 중엔 LED 빨강 (12/8)
   alertOn = on;
   showLed();
-  if (!client?.connected) { $('postureState').textContent = '연결 안 됨 · 알림을 LED로 보내지 않음'; return; }
+  if (!client?.connected) { $('postureState').textContent = simTimer ? '시뮬레이션 · 알림을 보드로 보내지 않음' : '연결 안 됨 · 알림을 LED로 보내지 않음'; return; }
   client.publish(topics.alert, JSON.stringify({ alert: on, t: Date.now() }), { qos: 0, retain: true });
   $('postureState').textContent = on ? '알림 → LED 빨강 보냄' : 'LED 빨강 끔 보냄';
 }
@@ -576,7 +581,8 @@ renderer.domElement.addEventListener('pointerup', e => {
 
 function setConn(text, live) {
   $('connState').textContent = text;
-  $('sensorPill').innerHTML = `<i style="background:${live ? '#30D158' : '#6E6E73'}"></i>${live ? 'MQTT 연결됨' : '센서 연결 전'}`;
+  $('sensorPill').innerHTML = simTimer ? '<i style="background:#0A84FF"></i>시뮬레이션 중'
+    : `<i style="background:${live ? '#30D158' : '#6E6E73'}"></i>${live ? 'MQTT 연결됨' : '센서 연결 전'}`;
 }
 // 센서 점검 (12/10 칸 ⑤, 사용자 결정 "점검 버튼"): 안 누른 센서와 빠진 센서는 회로상 둘 다 0이라 판정으로는 못 가린다
 // (12/8 평소 기록: 오른다리 꼬기 66초 동안 오른 허벅지 0, 나머지 셋은 세게 눌림). 그래서 사람이 하나씩 눌러 본다:
@@ -633,6 +639,7 @@ function disconnect(notify = true) {
   if (notify) setConn('연결 끊김', false);
 }
 function connect() {
+  stopSim();                                             // 보드 값과 시뮬레이션 값이 섞이지 않게
   const id = $('idInput').value.trim();
   if (!validId(id)) { setConn('ID는 영문 · 숫자 · - · _ 로 1~12자', false); return; }
   const b = brokerUI.current();
@@ -695,6 +702,51 @@ setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보�
     ? `<i style="background:#FF9F0A"></i>보드 값 끊김 · ${ago.toFixed(0)}초` : '<i style="background:#30D158"></i>MQTT 연결됨';
   updateCheck();                                         // 값이 안 와도 점검 시간이 끝나면 결과를 낸다
 }, 250);
+
+// 시뮬레이션 (12/10, 최종 제출 안내 "보드도 브로커도 없이 반응을 볼 수 있게 페이지 안에"): 보드 대신 이 페이지가 0.2초마다 값을 만들어
+// MQTT 값이 왔을 때와 같은 길(showSeat)로 넣는다 → 원판 색 · 무게 중심 · 10초 확정 · 사람 모형 · 알림 · 센서 점검이 똑같이 돈다.
+// 값 = 1차 측정(12/1~2, 1kΩ) 자세별 평균 (예전 센서값 제어판과 같은 값). 브로커에는 아무것도 보내지 않는다.
+const SIM_PRESETS = [
+  { key: 'good', seat: [3315, 3520, 2798, 2879] },
+  { key: 'cross_left', seat: [1241, 3703, 2377, 2924] },
+  { key: 'cross_right', seat: [3328, 1012, 2282, 2718] },
+  { key: 'perch', seat: [3333, 3895, 1149, 935] },
+  { key: 'empty', seat: [1190, 1113, 931, 643] },
+];
+let simTimer = null, simSeat = null;
+const simBar = $('simBar');
+simBar.insertAdjacentHTML('beforeend', SIM_PRESETS.map(p => `<button>${POSTURES.find(q => q.key === p.key).name}</button>`).join(''));
+const simBtns = [...simBar.querySelectorAll('button')];
+function simTick() {
+  const now = Date.now();
+  seat = [...simSeat]; lastAt = now; latency = null;
+  $('lastMsg').textContent = JSON.stringify({ seat, t: now });
+  showSeat();
+}
+function setSimPreset(i) { simSeat = SIM_PRESETS[i].seat; simBtns.forEach((b, j) => b.classList.toggle('on', j === i)); }
+function showSim() {
+  document.querySelectorAll('.simToggle').forEach(a => { a.textContent = simTimer ? '시뮬레이션 끄기' : a.dataset.label; });
+  simBar.hidden = !simTimer;
+  $('lastTopic').textContent = simTimer ? '시뮬레이션 · MQTT 없음' : '연결 전';
+  setConn(simTimer ? '시뮬레이션 중 · 보드 · 브로커 없이 이 페이지가 값을 만듦' : '연결 전', false);
+}
+function startSim(i = 0) {
+  disconnect(false);                                     // 보드 값과 섞이지 않게 MQTT는 끊는다 (확정 자세 · 알림 시간도 지움)
+  setSimPreset(i);
+  simTimer = setInterval(simTick, 200);
+  showSim(); simTick();
+}
+function stopSim() {
+  if (!simTimer) return;
+  clearInterval(simTimer); simTimer = null;
+  resetAlert(); resetHold();
+  setPersonPose(null);                                   // 시뮬레이션 화면을 지우고 처음 상태로
+  $('pose').textContent = '센서 연결 전'; $('poseSub').textContent = '지금 자세'; $('poseMap').textContent = '—';
+  showSim();
+}
+document.querySelectorAll('.simToggle').forEach(a => a.addEventListener('click', () => { if (simTimer) stopSim(); else startSim(); }));
+simBar.onclick = e => { const i = simBtns.indexOf(e.target); if (i >= 0) setSimPreset(i); };
+if (new URLSearchParams(location.search).has('sim')) startSim();   // posture-twin.html?sim → 열자마자 시뮬레이션
 
 const tmp = new THREE.Vector3();
 // 앞에서 본 작은 화면 (12/7): 뒤에서 보는 큰 화면에서는 몸통에 가려 다리 꼬기가 안 보인다 → 의자 · 사람만 앞에서 비스듬히 한 번 더 그린다

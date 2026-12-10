@@ -7,7 +7,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-SOURCE = Path(__file__).resolve().parents[1] / "sensor_mqtt.py"
+SOURCE = Path(__file__).resolve().parents[1] / "main.py"
 
 
 class FakeTlsContext:
@@ -93,7 +93,7 @@ def load_module():
     stubs["ssl"].PROTOCOL_TLS_CLIENT = "tls-client"
     stubs["ssl"].CERT_NONE = "cert-none"
     with patch.dict(sys.modules, stubs):
-        spec = importlib.util.spec_from_file_location("sensor_mqtt", SOURCE)
+        spec = importlib.util.spec_from_file_location("board_main", SOURCE)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
     return module
