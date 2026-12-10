@@ -193,7 +193,7 @@
   </section>
   <section class="block member" id="alert"><div class="mcard"><span class="w">부적절한 자세 알림</span><b id="alertCard">— / 3:00</b></div>
     <div><h3 id="alertTitle">부적절한 자세가 3분 이어지면 알려요</h3>
-      <div class="alertctl"><span>알림 시간</span><button class="btn line sm" data-mode="real">실제 3분</button><button class="btn line sm" data-mode="demo">시연 20초</button></div>
+      <div class="alertctl"><span>알림 시간</span><button class="btn line sm" data-mode="real">실제 3분</button><button class="btn line sm" data-mode="demo">시연 10초</button></div>
       <div class="cta"><button id="askPerm" class="btn carbon lg" hidden>브라우저 알림 허용</button><a class="btn line lg senderLink" href="posture-send.html" target="_blank" rel="noopener">센서값 제어판 열기 →</a></div>
       <p id="alertPerm"></p></div>
   </section>
@@ -471,7 +471,7 @@ postureBtns.onclick = e => { const i = [...postureBtns.children].indexOf(e.targe
 // 칸 ⑥ 부적절한 자세 알림 (12/7, learning/06-posture-alert/alert-mini.html 로직 그대로): showSeat()가 0.2초마다 판정 결과를 넣는다.
 // 다리 꼬기 · 걸터앉기가 이어진 전체 시간이 알림 시간을 넘으면 화면 경고 + 브라우저 알림, 그 뒤 3분마다 다시 알림.
 // 확정된 자세(위 holdPosture)를 넣으므로 바른 자세 · 자리 비움이 10초 이어져야 0초부터 다시 센다 (0.2초 튄 판정으로는 안 지워짐).
-const ALERT_MODES = { real: { ms: 3 * 60 * 1000, label: '3분' }, demo: { ms: 20 * 1000, label: '20초 (시연)' } };   // 시연 20초 (12/7 사용자)
+const ALERT_MODES = { real: { ms: 3 * 60 * 1000, label: '3분' }, demo: { ms: 10 * 1000, label: '10초 (시연)' } };   // 시연 10초 (12/10 사용자: 발표 시간을 줄이려고. 확정 10초와 같아서 자세가 확정되는 순간 알림)
 const REPEAT_MS = 3 * 60 * 1000;                         // 재알림: 마지막 알림부터 3분
 const BAD = ['cross_left', 'cross_right', 'perch'];      // 부적절한 자세 = 다리 꼬기 왼 · 오른 · 걸터앉기
 let alertMode = 'real';
