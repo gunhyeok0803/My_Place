@@ -80,6 +80,3 @@
 - **Claude Code**: 칸 ①~⑧ 학습 튜터(지침 `CLAUDE.md`), 보드 · 트윈 코드 작성, 측정 기록 정리, 사람 모형. 코드는 내가 리뷰했고, 저항 · 판정 기준값 · 알림 시간은 측정과 실험으로 내가 정했다.
 - **ChatGPT**: 코드 리뷰.
 
----
-
-이전 주차: [박스 방](https://gunhyeok0803.github.io/My_Place/room-template.html) · [방 스캔 + 안마의자](https://gunhyeok0803.github.io/My_Place/splat-twin.html) · [MQTT 안마의자](https://gunhyeok0803.github.io/My_Place/mqtt-pose-twin.html) (방은 Scaniverse로 스캔, 안마의자 모델은 Blender AI로 생성 후 수정)
