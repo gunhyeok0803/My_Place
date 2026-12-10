@@ -120,7 +120,7 @@
 
   <section class="block">
     <h2>판정은 위에서부터<br>세 번 걸러요</h2>
-    <p class="lead">앞 단계에서 걸린 값은 다음 단계로 가지 않아요. 그래서 단계마다 그 단계에 오는 자세만 그렸어요.</p>
+    <p class="lead">앞 단계에서 걸린 값은 다음 단계로 가지 않아요. 그래서 단계마다 그 단계에 오는 자세만 그렸어요. 맨 아래 "평소 값" 줄은 평소처럼 앉은 기록의 0.2초 값이 어디에 몰렸는지예요. 정답(그때 실제 자세)이 없어서 오판에는 안 세요.</p>
     <div class="legend" id="stepLegend"></div>
     <div id="steps"></div>
   </section>
@@ -166,6 +166,7 @@
       <li><a href="2026-12-02_1st-test_1k.csv">2026-12-02_1st-test_1k.csv</a> · 1차, 받침 없음</li>
       <li><a href="2026-12-04_trial2.csv">2026-12-04_trial2.csv</a> · 2차, 아크릴 받침</li>
       <li><a href="2026-12-06_trial3.csv">2026-12-06_trial3.csv</a> · 3차, 아크릴 받침</li>
+      <li><a href="sitting-dist.csv">sitting-dist.csv</a> · 평소 값 분포 (<a href="sitting_summary.py">sitting_summary.py</a>가 만듦, 원래 로그는 앉은 시각이 담겨 안 올림)</li>
       <li><a href="check_ratio.py">check_ratio.py</a> · 같은 오판 수를 파이썬으로 계산</li>
       <li><a href="judgment-trials.md">judgment-trials.md</a> · 시행 기록 · 기준값을 만든 방법</li>
     </ul></div>
@@ -186,6 +187,11 @@ const DAYS = [
   { key: 'd2', name: '2차', date: '12/4', note: '아크릴 받침', file: '2026-12-04_trial2.csv', symbol: 'square' },
   { key: 'd3', name: '3차', date: '12/6', note: '아크릴 받침', file: '2026-12-06_trial3.csv', symbol: 'diamond' },
 ];
+// 평소 값 분포 (12/10 사용자: 1~3차만이 아니라 평소 자세 기록도 합쳐서): sitting-dist.csv 한 줄 = { session, step, lo, hi, count }.
+// 정답이 없어서 오판에는 안 센다 — 평소 기록의 삐 정답은 내 판단이라 애매한 자세에서 틀릴 수 있어 쓰지 않는다 (12/10 사용자)
+let LIVE = [];
+const liveTotal = () => LIVE.filter(d => d.step === 'top').reduce((s, d) => s + d.count, 0);   // ① 단계에는 모든 값이 온다
+const liveSessions = () => [...new Set(LIVE.map(d => d.session))].map(s => { const m = s.match(/^\d{4}-(\d{2})-(\d{2})_s(\d+)$/); return m ? `${+m[1]}/${+m[2]}${+m[3] > 1 ? ` (${m[3]})` : ''}` : s; }).join(' · ');
 const POSTURES = [   // 1차의 lean(숙임)은 12/2에 뺀 자세라 읽지 않는다
   { key: 'good', name: '바른 자세' }, { key: 'cross_left', name: '왼다리 꼬기' }, { key: 'cross_right', name: '오른다리 꼬기' },
   { key: 'perch', name: '걸터앉기' }, { key: 'empty', name: '자리 비움' },
@@ -286,7 +292,7 @@ function drawKpi() {
     return `<div>${d.name} ${d.date} · ${d.note}<b>${a.wrong} / ${a.total}</b>`
       + `<span class="s">틀린 0.2초 값 / 전체 · ${pct(a.wrong, a.total)}</span>`
       + `<span class="s">10초 넘게 이어진 오판 ${a.longTakes}회 · v1이면 ${b.wrong}개</span></div>`;
-  }).join('');
+  }).join('') + (LIVE.length ? `<div>평소 · ${liveSessions()}<b>${liveTotal()}개</b><span class="s">평소처럼 앉은 0.2초 값</span><span class="s">정답이 없어 오판에는 안 셈</span></div>` : '');
 }
 
 // ── 1. 자세별 방석 지도: Plot.cell + Plot.text (공식 cell 예제), fx = 자세 ──
@@ -335,7 +341,8 @@ function drawLegend() {
     + `<span>점 하나 = 회차 1번 (30초, 0.2초 값 150개) 평균</span>`
     + `<span><svg width="22" height="10"><line x1="3" y1="5" x2="19" y2="5" stroke="${C.ash}" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/></svg>0.2초 값 5~95%</span>`
     + `<span><svg width="10" height="10"><circle cx="5" cy="5" r="3" fill="${C.coral}"/></svg>v3가 틀린 0.2초 값</span>`
-    + `<span><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="${C.carbon}" stroke-width="1.5"/></svg>트윈 기준값</span>`;
+    + `<span><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="${C.carbon}" stroke-width="1.5"/></svg>트윈 기준값</span>`
+    + (LIVE.length ? `<span><svg width="16" height="12"><rect x="1" y="4" width="4" height="8" fill="${C.zinc}" fill-opacity=".55"/><rect x="6" y="1" width="4" height="11" fill="${C.zinc}" fill-opacity=".55"/><rect x="11" y="7" width="4" height="5" fill="${C.zinc}" fill-opacity=".55"/></svg>평소 값 (${liveSessions()}, 높이 = 0.2초 값 개수)</span>` : '');
 }
 function drawSteps() {
   const days = shown(), rows = rowsOf(days);
@@ -343,6 +350,11 @@ function drawSteps() {
   $('steps').replaceChildren(...STEPS.map(s => {
     const idx = new Map(s.postures.map((p, i) => [p, i]));
     const ranges = [], means = [];
+    // 평소 값: 맨 아래 한 줄에 세션을 합친 칸별 개수를 막대로. 이 단계에 오는 값만 (앞 단계에서 판정이 걸린 값은 빠짐)
+    const n = s.postures.length, bins = new Map();
+    for (const d of LIVE) if (d.step === s.key) bins.set(d.lo, { lo: d.lo, hi: d.hi, count: (bins.get(d.lo)?.count || 0) + d.count });
+    const live = [...bins.values()], liveMax = Math.max(1, ...live.map(d => d.count)), liveSum = live.reduce((a, d) => a + d.count, 0);
+    const rowsN = live.length ? n + 1 : n;
     for (const d of days) for (const p of s.postures) {
       const rs = d.rows.filter(r => r.label === p);
       if (!rs.length) continue;
@@ -360,14 +372,17 @@ function drawSteps() {
     const box = document.createElement('div');
     box.className = 'step';
     box.innerHTML = `<div><div class="k">${s.no} ${s.title}</div><h3>${s.rule}</h3><p>${s.note}</p>`
-      + `<b class="v">${s.cuts().map(c => s.show(c.x)).join(' ~ ')}</b><p>이 단계에서 틀린 0.2초 값 ${nWrong}개 / ${rows.length}개</p></div><div class="chart"></div>`;
+      + `<b class="v">${s.cuts().map(c => s.show(c.x)).join(' ~ ')}</b><p>이 단계에서 틀린 0.2초 값 ${nWrong}개 / ${rows.length}개</p>`
+      + (live.length ? `<p>평소 값 ${liveSum}개가 이 단계까지 왔어요 (정답이 없어 틀렸는지는 안 셈)</p>` : '') + `</div><div class="chart"></div>`;
     const el = box.querySelector('.chart');
     requestAnimationFrame(() => el.replaceChildren(Plot.plot({
-      width: width(el), height: 56 + s.postures.length * 46, marginTop: 30, marginBottom: 42, marginLeft: 92, marginRight: 16, style: STYLE,
+      width: width(el), height: 56 + rowsN * 46, marginTop: 30, marginBottom: 42, marginLeft: 92, marginRight: 16, style: STYLE,
       x: { domain: s.domain, label: s.axis, labelOffset: 36, grid: true, tickFormat: s.show },
-      y: { domain: [-0.5, s.postures.length - 0.5], reverse: true, ticks: s.postures.map((_, i) => i), tickFormat: i => PNAME[s.postures[i]], tickSize: 0, label: null },
+      y: { domain: [-0.5, rowsN - 0.5], reverse: true, ticks: [...Array(rowsN).keys()], tickFormat: i => i < n ? PNAME[s.postures[i]] : '평소 값', tickSize: 0, label: null },
       symbol: { domain: DAYS.map(d => d.name), range: DAYS.map(d => d.symbol) },
       marks: [
+        Plot.rect(live, { x1: 'lo', x2: 'hi', y1: () => n + 0.38, y2: d => n + 0.38 - 0.76 * d.count / liveMax, fill: C.zinc, fillOpacity: 0.55,
+          title: d => `평소 값 ${s.show(d.lo)} ~ ${s.show(d.hi)}\n${d.count}개 (이 단계 평소 값의 ${pct(d.count, liveSum)})` }),
         Plot.ruleY(ranges, { y: 'y', x1: 'lo', x2: 'hi', stroke: C.ash, strokeOpacity: 0.5, strokeWidth: 6, strokeLinecap: 'round' }),
         Plot.ruleX(s.cuts(), { x: 'x', stroke: C.carbon, strokeWidth: 1.5 }),
         ...['end', 'start'].map(a => Plot.text(s.cuts().filter(c => c.anchor === a),   // dx · textAnchor는 상수만 되어서 방향마다 따로 그린다
@@ -471,7 +486,14 @@ async function main() {
     try { const res = await fetch(d.file, { cache: 'no-cache' }); d.rows = res.ok ? parseCSV(await res.text(), d) : null; }
     catch (e) { d.rows = null; }
   }
-  $('status').textContent = loaded().map(d => `${d.name} ${d.rows.length}개`).join(' · ') + ` · 기준값은 트윈 JUDGE에서 읽음`;
+  try {   // 평소 값 분포는 없어도 1 · 2 · 3차는 그린다
+    const res = await fetch('sitting-dist.csv', { cache: 'no-cache' });
+    if (res.ok) {
+      const [head, ...lines] = (await res.text()).trim().split(/\r?\n/).map(l => l.split(','));
+      LIVE = lines.map(c => Object.fromEntries(head.map((h, i) => [h, c[i]]))).map(d => ({ session: d.session, step: d.step, lo: +d.lo, hi: +d.hi, count: +d.count }));
+    }
+  } catch (e) { LIVE = []; }
+  $('status').textContent = loaded().map(d => `${d.name} ${d.rows.length}개`).join(' · ') + (LIVE.length ? ` · 평소 ${liveTotal()}개` : '') + ` · 기준값은 트윈 JUDGE에서 읽음`;
   $('dayPills').onclick = e => {
     const k = e.target.dataset.day;
     if (!k) return;

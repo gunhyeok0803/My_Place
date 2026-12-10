@@ -20,3 +20,11 @@ session,t_s,kind,truth,how,v3,v3_10s
 2026-12-08_s1,1492,noanswer,,,cross_right,cross_right
 2026-12-08_s1,2031,ask,,,perch,perch
 2026-12-08_s1,2036,truth,perch,ask,perch,perch
+2026-12-10_s1,372,ask,,,good,good
+2026-12-10_s1,376,truth,good,ask,good,good
+2026-12-10_s1,663,ask,,,perch,perch
+2026-12-10_s1,667,truth,perch,ask,perch,perch
+2026-12-10_s1,1122,ask,,,perch,perch
+2026-12-10_s1,1130,truth,perch,ask,perch,perch
+2026-12-10_s1,1383,ask,,,good,good
+2026-12-10_s1,1443,noanswer,,,good,good
