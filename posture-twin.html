@@ -106,9 +106,12 @@
   .vals .k { font-size: 13px; color: var(--color-zinc-gray); padding-bottom: var(--element-gap); }
   .vals div.r { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--color-mist-gray); }
   .vals div.r span { color: var(--color-zinc-gray); }
-  .vals div.r span { white-space: nowrap; padding-right: 16px; }
-  .vals div.r b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; text-align: right; }
-  .vals div.r b em { font-style: normal; }
+  .vals div.r b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; }
+  #judge .vals div.r span { flex: 0 0 112px; color: var(--color-carbon-black); white-space: nowrap; }
+  #judge .vals div.r i { flex: 1; font-style: normal; font-size: 13px; color: var(--color-zinc-gray); white-space: nowrap; }
+  #judge .vals div.r b { white-space: nowrap; }
+  #judge .vals div.r b em { font-style: normal; }
+  #judge .vals div.r b small { font-size: 13px; color: var(--color-zinc-gray); }
   .member { display: grid; grid-template-columns: 320px 1fr; gap: 60px; align-items: center; }
   .mcard { height: 200px; border-radius: var(--radius-cards); background: var(--gradient-coral-glow); box-shadow: var(--shadow-subtle); padding: var(--card-padding); display: flex; flex-direction: column; justify-content: space-between; color: var(--color-paper-white); }
   .mcard .w { font-weight: 700; }
@@ -193,7 +196,7 @@
     </div>
   </section>
   <section class="block rules" id="judge"><div><h2>자세 5가지를<br>방석 압력으로 가려요</h2></div>
-    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움</span><b>가장 센 센서 <em id="jTop">—</em> 미만</b></div><div class="r"><span>왼다리 꼬기</span><b>두 허벅지 중 왼쪽 <em id="jLRl">—</em> 미만</b></div><div class="r"><span>오른다리 꼬기</span><b>두 허벅지 중 왼쪽 <em id="jLRr">—</em> 초과</b></div><div class="r"><span>걸터앉기</span><b>방석 전체 중 허벅지 <em id="jFB">—</em> 초과</b></div><div class="r"><span>바른 자세</span><b>위 넷 다 아님</b></div><div class="r"><span>자세 바뀜</span><b>같은 판정 <em id="jHold">—</em> 이어짐</b></div></div>
+    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움</span><i>가장 센 센서</i><b><em id="jTop">—</em><small> 미만</small></b></div><div class="r"><span>왼다리 꼬기</span><i>왼쪽 힘 비중</i><b><em id="jLRl">—</em><small> 미만</small></b></div><div class="r"><span>오른다리 꼬기</span><i>왼쪽 힘 비중</i><b><em id="jLRr">—</em><small> 초과</small></b></div><div class="r"><span>걸터앉기</span><i>앞쪽 힘 비중</i><b><em id="jFB">—</em><small> 초과</small></b></div><div class="r"><span>바른 자세</span><i></i><b><small>나머지</small></b></div><div class="r"><span>자세 바뀜</span><i>같은 판정</i><b><em id="jHold">—</em><small> 유지</small></b></div></div>
   </section>
   <section class="block member" id="alert"><div class="mcard"><span class="w">부적절한 자세 알림</span><b id="alertCard">— / 3:00</b></div>
     <div><h3 id="alertTitle">부적절한 자세가 3분 이어지면 알려요</h3>
