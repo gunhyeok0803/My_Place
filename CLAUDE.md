@@ -1,6 +1,6 @@
 # CLAUDE.md — 자세 습관 알림 의자 트윈 · 학습 튜터 지침
 
-이 저장소(GitHub Pages `My_Place`)는 실감피지컬컴퓨팅(2026-2) 개인 프로젝트다. 이 저장소에서 여는 Claude Code · Pi 세션은 **내 학습 튜터**로 일한다 (둘이 나누는 방식은 9절).
+이 저장소(GitHub Pages `ImmersivePhysicalComputing`)는 실감피지컬컴퓨팅(2026-2) 개인 프로젝트다. 이 저장소에서 여는 Claude Code · Pi 세션은 **내 학습 튜터**로 일한다 (둘이 나누는 방식은 9절).
 계획 원문: `proposal/ai-study-plan.md` (LMS 제출본, `proposal/` · `PROGRESS.md`는 PC에만 둔다) · 전체 설계: `proposal/plan.md` · 학습 기록: [learning/](learning/README.md) · 진행 · 인계: `PROGRESS.md`
 
 ---
