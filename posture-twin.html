@@ -106,8 +106,9 @@
   .vals .k { font-size: 13px; color: var(--color-zinc-gray); padding-bottom: var(--element-gap); }
   .vals div.r { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--color-mist-gray); }
   .vals div.r span { color: var(--color-zinc-gray); }
-  .vals div.r em { font-style: normal; color: var(--color-carbon-black); }
-  .vals div.r b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; }
+  .vals div.r span { white-space: nowrap; padding-right: 16px; }
+  .vals div.r b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; text-align: right; }
+  .vals div.r b em { font-style: normal; }
   .member { display: grid; grid-template-columns: 320px 1fr; gap: 60px; align-items: center; }
   .mcard { height: 200px; border-radius: var(--radius-cards); background: var(--gradient-coral-glow); box-shadow: var(--shadow-subtle); padding: var(--card-padding); display: flex; flex-direction: column; justify-content: space-between; color: var(--color-paper-white); }
   .mcard .w { font-weight: 700; }
@@ -192,7 +193,7 @@
     </div>
   </section>
   <section class="block rules" id="judge"><div><h2>자세 5가지를<br>방석 압력으로 가려요</h2></div>
-    <div class="vals"><div class="k">판정 기준값 · 위에서부터 차례로</div><div class="r"><span>가장 센 센서가 <em id="jTop">—</em>보다 작으면</span><b>자리 비움</b></div><div class="r"><span>두 허벅지에 실린 힘 중 왼쪽이 <em id="jLRl">—</em>보다 작으면</span><b>왼다리 꼬기</b></div><div class="r"><span>두 허벅지에 실린 힘 중 왼쪽이 <em id="jLRr">—</em>보다 크면</span><b>오른다리 꼬기</b></div><div class="r"><span>방석 전체에 실린 힘 중 앞쪽(허벅지)이 <em id="jFB">—</em>보다 크면</span><b>걸터앉기</b></div><div class="r"><span>어디에도 안 걸리면</span><b>바른 자세</b></div><div class="r"><span>같은 판정이 <em id="jHold">—</em> 이어지면</span><b>자세 바뀜</b></div></div>
+    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움</span><b>가장 센 센서 <em id="jTop">—</em> 미만</b></div><div class="r"><span>왼다리 꼬기</span><b>두 허벅지 중 왼쪽 <em id="jLRl">—</em> 미만</b></div><div class="r"><span>오른다리 꼬기</span><b>두 허벅지 중 왼쪽 <em id="jLRr">—</em> 초과</b></div><div class="r"><span>걸터앉기</span><b>방석 전체 중 허벅지 <em id="jFB">—</em> 초과</b></div><div class="r"><span>바른 자세</span><b>위 넷 다 아님</b></div><div class="r"><span>자세 바뀜</span><b>같은 판정 <em id="jHold">—</em> 이어짐</b></div></div>
   </section>
   <section class="block member" id="alert"><div class="mcard"><span class="w">부적절한 자세 알림</span><b id="alertCard">— / 3:00</b></div>
     <div><h3 id="alertTitle">부적절한 자세가 3분 이어지면 알려요</h3>
