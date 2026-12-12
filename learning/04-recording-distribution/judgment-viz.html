@@ -183,7 +183,7 @@ const SENSORS = [   // CSV 순서 = 보드 PINS [1, 7, 3, 5]
 ];
 const V1 = { thighL: 2462, thighR: 2364, hipR: 1925 };                 // 원래 값 규칙 (12/6까지 트윈)
 let V3 = { top: 2304, lrLow: 0.362, lrHigh: 0.608, fb: 0.658 };       // 비율 규칙 = 트윈 JUDGE (트윈에서 다시 읽는다)
-const LONG = 50;                                                      // 10초 = 0.2초 × 50개
+const LONG = 25;                                                      // 5초 = 0.2초 × 25개 (트윈 HOLD_MS, 12/8 10초 → 12/12 5초)
 const C = { coral: '#fc5f2b', carbon: '#18181b', zinc: '#71717a', ash: '#a1a1aa', mist: '#e4e4e7', fog: '#f4f4f5', white: '#ffffff' };
 const STYLE = { background: 'transparent', color: C.carbon, fontFamily: 'var(--font-nb-international-pro)', fontSize: '11px', overflow: 'visible' };
 const $ = id => document.getElementById(id);
@@ -226,7 +226,7 @@ function parseCSV(text, day) {
   return rows;
 }
 
-// 오판 수 · 10초 넘게 이어진 오판이 있던 회차 수 (check_ratio.py check()와 같다)
+// 오판 수 · 5초 넘게 이어진 오판이 있던 회차 수 (check_ratio.py check()와 같다)
 function check(rows, judged) {
   let wrong = 0, longTakes = 0, run = 0, best = 0, prev = null;
   for (const r of rows) {
@@ -271,7 +271,7 @@ function drawKpi() {
     const a = check(d.rows, r => r.j3), b = check(d.rows, r => r.j1);
     return `<div>${d.name} ${d.date} · ${d.note}<b>${a.wrong} / ${a.total}</b>`
       + `<span class="s">틀린 0.2초 값 / 전체 · ${pct(a.wrong, a.total)}</span>`
-      + `<span class="s">10초 넘게 이어진 오판 ${a.longTakes}회 · v1이면 ${b.wrong}개</span></div>`;
+      + `<span class="s">5초 넘게 이어진 오판 ${a.longTakes}회 · v1이면 ${b.wrong}개</span></div>`;
   }).join('') + (LIVE.length ? `<div>평소 · ${liveSessions()}<b>${liveTotal()}개</b><span class="s">평소처럼 앉은 0.2초 값</span><span class="s">정답이 없어 오판에는 안 셈</span></div>` : '');
 }
 
@@ -406,7 +406,7 @@ function drawTs() {
 
 // ── 숫자 표 ──
 function drawTable() {
-  let html = '<tr><th>시행</th><th>자세</th><th>회차</th><th>0.2초 값</th><th>v3 오판</th><th>v3 10초 넘게</th><th>v1 오판</th></tr>';
+  let html = '<tr><th>시행</th><th>자세</th><th>회차</th><th>0.2초 값</th><th>v3 오판</th><th>v3 5초 넘게</th><th>v1 오판</th></tr>';
   for (const d of loaded()) for (const p of POSTURES) {
     const rs = d.rows.filter(r => r.label === p.key);
     if (!rs.length) continue;

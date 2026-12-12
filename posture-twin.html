@@ -59,17 +59,16 @@
   .copy .btns { display: flex; gap: var(--element-gap); margin-top: 28px; }
   /* 시뮬레이션 (12/10): 보드 · 브로커 없이 자세 버튼으로 값을 넣는다 */
   .simbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto; }
-  .simbar[hidden] { display: none; }
   .simbar span { width: 100%; font-size: var(--text-caption); color: rgba(255, 255, 255, .6); }
-  .simbar button { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-buttons); background: rgba(255, 255, 255, .12); color: var(--color-paper-white); }
-  .simbar button.on { background: var(--color-paper-white); color: var(--color-carbon-black); }
+  .simbar button { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-buttons); background: rgba(255, 255, 255, .12); color: var(--color-paper-white); cursor: default; }
+  .simbar.sim button { cursor: pointer; }
+  .simbar button.pick { box-shadow: inset 0 0 0 1.5px var(--color-paper-white); }   /* 시뮬레이션에서 고른 값 (확정 전) */
   .badge { position: absolute; visibility: hidden; pointer-events: none; }
   .val { position: absolute; transform: translate(-50%, -50%); background: rgba(24, 24, 27, .72); border-radius: var(--radius-pills); padding: 3px 8px; color: var(--color-paper-white); font-family: var(--font-nb-international-mono-pro); font-size: var(--text-caption); letter-spacing: -.006em; line-height: 1.5; display: none; pointer-events: none; }
   .meta { position: absolute; left: 40px; bottom: 28px; display: flex; pointer-events: none; }
-  .meta div { padding: 0 24px; border-left: 1px solid rgba(255, 255, 255, .2); font-size: 13px; }
+  .meta div { padding: 0 24px; border-left: 1px solid rgba(255, 255, 255, .2); font-size: 13px; color: rgba(255, 255, 255, .6); }
   .meta div:first-child { padding-left: 0; border-left: 0; }
-  .meta span.s { display: flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, .5); }
-  #ledSwatch { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); display: inline-block; }
+  .meta span.s { display: block; margin-top: 4px; font-size: var(--text-heading-sm); line-height: 1.2; letter-spacing: -.012em; color: var(--color-paper-white); }
   .thumbs { position: absolute; right: 24px; bottom: 24px; display: flex; gap: 8px; }
   .thumbs button { text-align: center; font-size: var(--text-caption); color: rgba(255, 255, 255, .7); }
   .thumbs img { display: block; width: 96px; height: 60px; object-fit: cover; border-radius: var(--radius-smallcards); border: 2px solid transparent; margin-bottom: 4px; }
@@ -176,9 +175,9 @@
     <div class="check">✓ <span id="poseSub">지금 자세</span></div>
     <h1 id="pose">센서 연결 전</h1>
     <div class="btns"><a class="btn white lg" href="#conn">센서 연결</a><a class="btn glass lg simToggle" href="#view" data-label="시뮬레이션">시뮬레이션</a></div>
-    <div class="simbar" id="simBar" hidden><span>보드 · 브로커 없이 1차 측정 자세별 평균값을 0.2초마다 넣어요</span></div>
+    <div class="simbar" id="simBar"><span id="simNote">색 = 보드 LED 색 (알림 중이면 빨강)</span></div>
   </div>
-  <div class="meta"><div>센서 값<span class="s" id="status">방 스캔 불러오는 중…</span></div><div>부적절한 자세<span class="s" id="alertMeta">— / 3:00</span></div><div>LED<span class="s"><i id="ledSwatch" title="ESP32 LED가 낼 색"></i><span id="postureName">고르기 전</span></span></div></div>
+  <div class="meta"><div>센서 값<span class="s" id="status">방 스캔 불러오는 중…</span></div><div>부적절한 자세<span class="s" id="alertMeta">— / 3:00</span></div></div>
   <div class="warn" id="warn" role="alert" hidden></div>
   <div class="pip" id="pip"><span>앞에서 본 모습</span></div>
   <div class="thumbs"><button id="chairView"><img src="assets/twin-view-chair.jpg" alt="">의자</button><button id="roomView"><img src="assets/twin-view-room.jpg" alt="">방 전체</button></div>
@@ -433,10 +432,11 @@ function judgePosture([thighL, thighR, hipL, hipR]) {
   return 'good';
 }
 const pct = v => Math.round(v * 100) + '%';   // 0.362 → "36%" (화면에는 %로, 코드에는 소수 그대로)
-// 칸 ⑤ 깜빡임 방지 (12/8, plan.md 규칙 3 "같은 상태가 약 10초 이어져야 상태 전환"): 0.2초마다 나오는 판정이
+// 칸 ⑤ 깜빡임 방지 (12/8, plan.md 규칙 3 "같은 상태가 약 10초 이어져야 상태 전환" → 12/11 짝 2차 피드백 "판정 자세 시간 줄여보기"로
+// 12/12 사용자가 5초로 정함: 1 · 2 · 3차에서 틀린 판정은 가장 길어도 4.2초라 5초면 넘어간다): 0.2초마다 나오는 판정이
 // 지금 보이는 자세와 다르면 바로 바꾸지 않고, 같은 판정이 HOLD_MS 이어졌을 때만 화면 자세 · 사람 모형 · 알림을 바꾼다.
 // 원판 색 · 무게 중심점 · 숫자는 값이 오는 즉시 바뀐다 (1초 반영은 이쪽, plan.md "1초 실시간 기준").
-const HOLD_MS = 10 * 1000;
+const HOLD_MS = 5 * 1000;
 let shownKey = null, shownSince = null;   // 확정된 자세(화면에 보이는 것)와 그 자세가 실제로 시작된 시각
 let candKey = null, candSince = null;     // 확정과 다른 판정이 나오는 중이면: 그 판정과 처음 나온 시각
 function holdPosture(key, now) {
@@ -469,11 +469,20 @@ const postureBtns = $('postureBtns');
 postureBtns.innerHTML = POSTURES.map(p => `<button>${p.name}</button>`).join('');
 let postureIdx = -1;          // -1 = 아직 고르지 않음
 let postureSynced = false;    // 접속 직후 브로커에 남아 있던 자세를 한 번만 반영
-function showLed() {   // 화면 위 LED 칸 = ESP32 LED가 지금 낼 색 (보드와 같은 규칙: 알림 중이면 빨강이 먼저)
-  if (alertOn) { $('ledSwatch').style.background = '#FF3B30'; $('postureName').textContent = '빨강 · 알림 중'; return; }
-  const p = POSTURES[postureIdx];
-  $('ledSwatch').style.background = p ? p.color : '';
-  $('postureName').textContent = p ? p.name : '고르기 전';
+// 화면 위 자세 버튼 줄 (12/11 짝 2차 피드백: 화면 아래 LED 칸과 위 자세 버튼을 합침): 지금 LED가 켜진 자세 버튼을
+// ESP32 LED가 낼 색으로 칠한다 (보드와 같은 규칙: 알림 중이면 빨강이 먼저, 자리 비움은 LED 끔). 시뮬레이션에서는 눌러서 값을 고른다
+const simBar = $('simBar');
+simBar.insertAdjacentHTML('beforeend', POSTURES.map(p => `<button>${p.name}</button>`).join(''));
+const simBtns = [...simBar.querySelectorAll('button')];
+const DARK_TEXT = ['#30D158', '#FF9F0A'];   // 밝은 초록 · 주황 위에는 검은 글씨
+function showLed() {
+  const c = alertOn ? '#FF3B30' : POSTURES[postureIdx]?.color;
+  simBtns.forEach((b, i) => {
+    const lit = i === postureIdx;
+    b.style.background = lit ? c : '';
+    b.style.color = lit ? (DARK_TEXT.includes(c) ? 'var(--color-carbon-black)' : 'var(--color-paper-white)') : '';
+    b.style.outline = lit && !alertOn && POSTURES[i].key === 'empty' ? '1px solid rgba(255, 255, 255, .6)' : '';   // 꺼진 LED는 테두리만
+  });
 }
 function showPosture() {
   const p = POSTURES[postureIdx];
@@ -491,8 +500,8 @@ postureBtns.onclick = e => { const i = [...postureBtns.children].indexOf(e.targe
 
 // 칸 ⑥ 부적절한 자세 알림 (12/7, learning/06-posture-alert/alert-mini.html 로직 그대로): showSeat()가 0.2초마다 판정 결과를 넣는다.
 // 다리 꼬기 · 걸터앉기가 이어진 전체 시간이 알림 시간을 넘으면 화면 경고 + 브라우저 알림, 그 뒤 3분마다 다시 알림.
-// 확정된 자세(위 holdPosture)를 넣으므로 바른 자세 · 자리 비움이 10초 이어져야 0초부터 다시 센다 (0.2초 튄 판정으로는 안 지워짐).
-const ALERT_MODES = { real: { ms: 3 * 60 * 1000, label: '3분' }, demo: { ms: 10 * 1000, label: '10초 (시연)' } };   // 시연 10초 (12/10 사용자: 발표 시간을 줄이려고. 확정 10초와 같아서 자세가 확정되는 순간 알림)
+// 확정된 자세(위 holdPosture)를 넣으므로 바른 자세 · 자리 비움이 5초 이어져야 0초부터 다시 센다 (0.2초 튄 판정으로는 안 지워짐).
+const ALERT_MODES = { real: { ms: 3 * 60 * 1000, label: '3분' }, demo: { ms: 10 * 1000, label: '10초 (시연)' } };   // 시연 10초 (12/10 사용자: 발표 시간을 줄이려고. 자세가 처음 나온 때부터 세므로 확정(5초) 5초 뒤 알림)
 const REPEAT_MS = 3 * 60 * 1000;                         // 재알림: 마지막 알림부터 3분
 const BAD = ['cross_left', 'cross_right', 'perch'];      // 부적절한 자세 = 다리 꼬기 왼 · 오른 · 걸터앉기
 let alertMode = 'real';
@@ -528,7 +537,7 @@ function notify(title, body) {   // 브라우저 알림 (권한이 없으면 아
     n.onclick = () => { window.focus(); n.close(); };   // 알림을 누르면 이 탭으로
   } catch { /* 알림 실패 → 화면 경고만 */ }
 }
-function updateAlert(key, since) {   // since = 이 확정 자세가 실제로 시작된 시각 (확정까지 기다린 10초도 센다)
+function updateAlert(key, since) {   // since = 이 확정 자세가 실제로 시작된 시각 (확정까지 기다린 5초도 센다)
   const now = Date.now();
   if (!BAD.includes(key)) {
     // 알림을 받은 뒤 바른 자세가 확정되면 한 번 알려 준다 (12/8 사용자: 바르게 앉았는지 트윈 화면에 들어가 봐야 해서).
@@ -617,9 +626,9 @@ function showSeat() {
   updateCop(seat);
   seat.forEach((v, i) => { nums[i].textContent = v; bars[i].style.width = (v / 4095 * 100) + '%'; valueTags[i].textContent = v; });
   const now = Date.now();
-  holdPosture(judgePosture(seat), now);                  // 같은 판정이 10초 이어져야 자세가 바뀜 (칸 ⑤)
+  holdPosture(judgePosture(seat), now);                  // 같은 판정이 5초 이어져야 자세가 바뀜 (칸 ⑤)
   if (shownKey !== sentKey) {                            // 확정 자세가 바뀌면 LED로 (12/8 사용자: 바른 자세인데 LED가 자리 비움이었음)
-    sentKey = shownKey;                                  // 10초 유지 덕분에 많아야 10초에 한 번만 보낸다
+    sentKey = shownKey;                                  // 5초 유지 덕분에 많아야 5초에 한 번만 보낸다
     setPosture(POSTURES.findIndex(p => p.key === shownKey));   // 자세 버튼을 누른 것과 같음 → /posture retain → ESP32 LED 색
   }
   const name = k => POSTURES.find(p => p.key === k).name;
@@ -704,7 +713,7 @@ setInterval(() => {   // 화면 아래 상태: 마지막 수신과 지연 (보�
 }, 250);
 
 // 시뮬레이션 (12/10, 최종 제출 안내 "보드도 브로커도 없이 반응을 볼 수 있게 페이지 안에"): 보드 대신 이 페이지가 0.2초마다 값을 만들어
-// MQTT 값이 왔을 때와 같은 길(showSeat)로 넣는다 → 원판 색 · 무게 중심 · 10초 확정 · 사람 모형 · 알림 · 센서 점검이 똑같이 돈다.
+// MQTT 값이 왔을 때와 같은 길(showSeat)로 넣는다 → 원판 색 · 무게 중심 · 5초 확정 · 사람 모형 · 알림 · 센서 점검이 똑같이 돈다.
 // 값 = 1차 측정(12/1~2, 1kΩ) 자세별 평균 (예전 센서값 제어판과 같은 값). 브로커에는 아무것도 보내지 않는다.
 const SIM_PRESETS = [
   { key: 'good', seat: [3315, 3520, 2798, 2879] },
@@ -714,19 +723,18 @@ const SIM_PRESETS = [
   { key: 'empty', seat: [1190, 1113, 931, 643] },
 ];
 let simTimer = null, simSeat = null;
-const simBar = $('simBar');
-simBar.insertAdjacentHTML('beforeend', SIM_PRESETS.map(p => `<button>${POSTURES.find(q => q.key === p.key).name}</button>`).join(''));
-const simBtns = [...simBar.querySelectorAll('button')];
 function simTick() {
   const now = Date.now();
   seat = [...simSeat]; lastAt = now; latency = null;
   $('lastMsg').textContent = JSON.stringify({ seat, t: now });
   showSeat();
 }
-function setSimPreset(i) { simSeat = SIM_PRESETS[i].seat; simBtns.forEach((b, j) => b.classList.toggle('on', j === i)); }
+function setSimPreset(i) { simSeat = SIM_PRESETS.find(p => p.key === POSTURES[i].key).seat; simBtns.forEach((b, j) => b.classList.toggle('pick', j === i)); }
 function showSim() {
   document.querySelectorAll('.simToggle').forEach(a => { a.textContent = simTimer ? '시뮬레이션 끄기' : a.dataset.label; });
-  simBar.hidden = !simTimer;
+  simBar.classList.toggle('sim', !!simTimer);
+  $('simNote').textContent = simTimer ? '누르면 그 자세의 1차 측정 평균값을 0.2초마다 넣어요 · 색 = 보드 LED 색' : '색 = 보드 LED 색 (알림 중이면 빨강)';
+  if (!simTimer) simBtns.forEach(b => b.classList.remove('pick'));
   $('lastTopic').textContent = simTimer ? '시뮬레이션 · MQTT 없음' : '연결 전';
   setConn(simTimer ? '시뮬레이션 중 · 보드 · 브로커 없이 이 페이지가 값을 만듦' : '연결 전', false);
 }
@@ -745,7 +753,7 @@ function stopSim() {
   showSim();
 }
 document.querySelectorAll('.simToggle').forEach(a => a.addEventListener('click', () => { if (simTimer) stopSim(); else startSim(); }));
-simBar.onclick = e => { const i = simBtns.indexOf(e.target); if (i >= 0) setSimPreset(i); };
+simBar.onclick = e => { const i = simBtns.indexOf(e.target); if (simTimer && i >= 0) setSimPreset(i); };   // 보드 값을 받을 때는 보여 주기만
 if (new URLSearchParams(location.search).has('sim')) startSim();   // posture-twin.html?sim → 열자마자 시뮬레이션
 
 const tmp = new THREE.Vector3();

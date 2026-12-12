@@ -19,7 +19,7 @@ DAYS = {"1차": "2026-12-02_1st-test_1k.csv", "2차": "2026-12-04_trial2.csv", "
 LABELS = ["good", "cross_left", "cross_right", "perch", "empty"]   # 1차의 lean(숙임)은 12/2에 뺀 자세라 쓰지 않는다
 NAMES = {"good": "바른 자세", "cross_left": "왼다리 꼬기", "cross_right": "오른다리 꼬기", "perch": "걸터앉기", "empty": "자리 비움"}
 RAW = {"v1": (2462, 2364, 1925), "v2": (1925, 2187, 1811)}          # 원래 값 기준 (왼 허벅지 · 오른 허벅지 · 오른 엉덩이)
-LONG = 50                                                           # 10초 = 0.2초 × 50개
+LONG = 25                                                           # 5초 = 0.2초 × 25개 (트윈 HOLD_MS, 12/8 10초 → 12/12 5초)
 
 
 def load(day):
@@ -97,7 +97,7 @@ def make_ratio(data, kind):
 
 
 def check(takes, judge, th):
-    """오판 수 · 10초 넘게 이어진 오판이 있던 회차 · 오판 내용."""
+    """오판 수 · 5초 넘게 이어진 오판이 있던 회차 · 오판 내용."""
     wrong = total = long_takes = 0
     what = {}
     for (lab, take), rows in sorted(takes.items()):
@@ -140,7 +140,7 @@ for name, th in RAW.items():
 for name, th in cands.items():
     show_th(name, th)
 
-print("\n오판 (0.2초 값 기준, 다리 꼬기는 왼 · 오른까지 맞아야 정답 = 트윈 판정과 같은 5가지) · [10초 넘게 이어진 오판이 있던 회차]")
+print("\n오판 (0.2초 값 기준, 다리 꼬기는 왼 · 오른까지 맞아야 정답 = 트윈 판정과 같은 5가지) · [5초 넘게 이어진 오판이 있던 회차]")
 print("  기준            " + "".join(f"{day:>22}" for day in DAYS))
 rows = [(n, judge_raw, th) for n, th in RAW.items()] + [(n, judge_ratio, th) for n, th in cands.items() if None not in th]
 details = []

@@ -1,5 +1,5 @@
 # 앉은 기록 요약: sitting/*_marks.csv + _frames.csv → 공개용 CSV 세 개 (judgment-viz.html이 값 분포를 읽고, 세션 숫자는 PPT에 씀)
-#   sitting-summary.csv  : 삐 · 정답마다 v3 · 10초 유지 판정 (시각 대신 세션 시작부터 지난 초). 12/10부터 삐는 안 씀 (아래 NOTES)
+#   sitting-summary.csv  : 삐 · 정답마다 v3 · 5초 유지 판정 (시각 대신 세션 시작부터 지난 초). 12/10부터 삐는 안 씀 (아래 NOTES)
 #   sitting-sessions.csv : 세션마다 길이 · 수신 · 가장 긴 간격 · 자세 시간 · 판정 바뀐 횟수 · 3분 넘은 부적절한 자세 · 삐 수
 #   sitting-dist.csv     : 평소 값 분포 (정답 없음) — 판정 3단계마다 그 단계에 오는 0.2초 값을 칸으로 센 개수
 # 원래 로그는 앉은 시각(생활 패턴)이 담겨 올리지 않고 이 요약만 올린다 (sitting-log-plan.md 6절).
@@ -7,7 +7,7 @@
 import csv, glob, os, sys
 out_dir = sys.argv[1]
 skip = set(sys.argv[sys.argv.index("--skip") + 1:]) if "--skip" in sys.argv else set()
-HOLD = 10000                       # 트윈 HOLD_MS: 같은 판정이 10초 이어져야 확정
+HOLD = 5000                        # 트윈 HOLD_MS: 같은 판정이 5초 이어져야 확정 (12/8 10초 → 12/12 5초, 짝 2차 피드백)
 STEP = 200                         # 보드가 0.2초마다 보냄
 BAD = ("cross_left", "cross_right", "perch")
 KEYS = ("good", "cross_left", "cross_right", "perch", "empty")
@@ -55,7 +55,7 @@ for mpath in sorted(glob.glob(os.path.join(out_dir, "sitting", "*_marks.csv"))):
         rows.append({"session": sess, "t_s": round((ms - t0) / 1000), "kind": m["kind"],
                      "truth": m["label"] if m["kind"] == "truth" else "",
                      "how": ("self" if m["note"] == "self" else "ask") if m["kind"] == "truth" else "",
-                     "v3": v[i], "v3_10s": held[i]})
+                     "v3": v[i], "v3_hold": held[i]})
     # 평소 값 분포 (정답 없음): 판정 3단계마다 그 단계에 오는 값만 (judgment-viz.html 그림과 같은 규칙), 칸마다 0.2초 값 개수
     for r, k in zip(fr, v):
         tl, tr, hl, hr = (int(r[s]) for s in SENSORS)
@@ -68,7 +68,7 @@ for mpath in sorted(glob.glob(os.path.join(out_dir, "sitting", "*_marks.csv"))):
             lo, width = BINS[name]
             b = min(int((x - lo) / width), round((BINS_HI[name] - lo) / width) - 1)
             hist[(sess, name, b)] = hist.get((sess, name, b), 0) + 1
-    # 부적절한 자세가 이어진 구간 (10초 유지 기준, 다리 꼬기 ↔ 걸터앉기는 이어서 셈 = 트윈 알림과 같음)
+    # 부적절한 자세가 이어진 구간 (5초 유지 기준, 다리 꼬기 ↔ 걸터앉기는 이어서 셈 = 트윈 알림과 같음)
     runs, start = [], None
     for ti, k in zip(t, held):
         if k in BAD and start is None: start = ti
@@ -83,8 +83,8 @@ for mpath in sorted(glob.glob(os.path.join(out_dir, "sitting", "*_marks.csv"))):
         "frames": len(t),
         "expected": round((t[-1] - t[0]) / STEP) + 1,            # 0.2초마다 하나씩 왔다면
         "max_gap_s": round(max((b - a for a, b in zip(t, t[1:])), default=0) / 1000, 2),
-        **{k: round(held.count(k) / len(held) * 100, 1) for k in KEYS},   # 자세 시간 % (10초 유지)
-        "changes_v3": changes(v), "changes_10s": changes(held),
+        **{k: round(held.count(k) / len(held) * 100, 1) for k in KEYS},   # 자세 시간 % (5초 유지)
+        "changes_v3": changes(v), "changes_hold": changes(held),
         "bad_runs": len(runs), "bad_over_3m": sum(r >= 180000 for r in runs),
         "asks": kinds.count("ask"), "noanswer": kinds.count("noanswer"), "ups": kinds.count("up"),
         "ended": "end" in kinds,                                 # 기록기를 창 닫기로 끝냈는지
