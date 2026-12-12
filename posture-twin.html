@@ -39,12 +39,8 @@
   .view { position: relative; margin: 0 8px; height: calc(100dvh - 48px); min-height: 560px; border-radius: var(--radius-cards); overflow: hidden; background: var(--color-carbon-black); color: var(--color-paper-white); }
   .view canvas { display: block; width: 100%; height: 100%; }
   .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 24, 27, .86) 0%, rgba(24, 24, 27, .6) 34%, rgba(24, 24, 27, 0) 58%), linear-gradient(0deg, rgba(24, 24, 27, .75) 0%, rgba(24, 24, 27, 0) 26%); }
-  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); display: flex; align-items: center; background: var(--color-carbon-black); border-radius: var(--radius-navbar); padding: 12px 19px; z-index: 2; }
-  .nav .links, .nav .right { flex: 1; display: flex; align-items: center; gap: 22px; font-size: 13px; }
-  .nav .links a, .nav .right a.ghost { color: rgba(255, 255, 255, .6); }
-  .nav .links a:hover, .nav .right a.ghost:hover { text-decoration: underline; }
+  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); display: flex; align-items: center; justify-content: center; background: var(--color-carbon-black); border-radius: var(--radius-navbar); padding: 12px 19px; z-index: 2; }
   .nav .mark { font-size: 15px; font-weight: 700; letter-spacing: -.009em; white-space: nowrap; }
-  .nav .right { justify-content: flex-end; }
   .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-buttons); font-size: var(--text-body); letter-spacing: -.009em; white-space: nowrap; }
   .btn.white { background: var(--color-paper-white); color: var(--color-carbon-black); }
   .btn.glass { background: rgba(255, 255, 255, .12); color: var(--color-paper-white); }
@@ -59,7 +55,6 @@
   .copy .btns { display: flex; gap: var(--element-gap); margin-top: 28px; }
   /* 시뮬레이션 (12/10): 보드 · 브로커 없이 자세 버튼으로 값을 넣는다 */
   .simbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto; }
-  .simbar span { width: 100%; font-size: var(--text-caption); color: rgba(255, 255, 255, .6); }
   .simbar button { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-buttons); background: rgba(255, 255, 255, .12); color: var(--color-paper-white); cursor: default; }
   .simbar.sim button { cursor: pointer; }
   .simbar button.pick { box-shadow: inset 0 0 0 1.5px var(--color-paper-white); }   /* 시뮬레이션에서 고른 값 (확정 전) */
@@ -111,6 +106,7 @@
   .vals .k { font-size: 13px; color: var(--color-zinc-gray); padding-bottom: var(--element-gap); }
   .vals div.r { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--color-mist-gray); }
   .vals div.r span { color: var(--color-zinc-gray); }
+  .vals div.r em { font-style: normal; color: var(--color-carbon-black); }
   .vals div.r b { font-size: var(--text-heading-sm); font-weight: 400; letter-spacing: -.012em; }
   .member { display: grid; grid-template-columns: 320px 1fr; gap: 60px; align-items: center; }
   .mcard { height: 200px; border-radius: var(--radius-cards); background: var(--gradient-coral-glow); box-shadow: var(--shadow-subtle); padding: var(--card-padding); display: flex; flex-direction: column; justify-content: space-between; color: var(--color-paper-white); }
@@ -143,7 +139,6 @@
 
   @media (max-width: 960px) {
     .view { height: 72vh; min-height: 480px; }
-    .nav .mark, .nav .links { display: none; }
     .copy { left: 24px; top: 26%; }
     .copy h1 { font-size: var(--text-heading-lg); }
     .meta { left: 24px; bottom: 96px; }
@@ -162,7 +157,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.1.0/dist/spark.module.js"}}</script>
 </head>
 <body>
-<div class="ann"><span id="sensorPill"><i></i>센서 연결 전</span><a class="simToggle" href="#view" data-label="보드 없이 시뮬레이션 ›">보드 없이 시뮬레이션 ›</a></div>
+<div class="ann"><span id="sensorPill"><i></i>센서 연결 전</span></div>
 <section class="view" id="view" aria-label="내 방 스캔 위 의자 모델과 방석 압력센서 4개 위치">
   <div class="scrim"></div>
   <div class="badge" data-i="0">1</div>
@@ -170,12 +165,12 @@
   <div class="badge" data-i="2">3</div>
   <div class="badge" data-i="3">4</div>
   <div class="val"></div><div class="val"></div><div class="val"></div><div class="val"></div>
-  <nav class="nav"><div class="links"><a href="#view">트윈</a><a href="#judge">판정</a><a href="#conn">연결</a></div><span class="mark">자세 습관 알림 의자</span><div class="right"><a class="ghost simToggle" href="#view" data-label="시뮬레이션">시뮬레이션</a><a class="btn white sm" href="#conn">센서 연결</a></div></nav>
+  <nav class="nav"><span class="mark">자세 습관 알림 의자</span></nav>
   <div class="copy">
     <div class="check">✓ <span id="poseSub">지금 자세</span></div>
     <h1 id="pose">센서 연결 전</h1>
     <div class="btns"><a class="btn white lg" href="#conn">센서 연결</a><a class="btn glass lg simToggle" href="#view" data-label="시뮬레이션">시뮬레이션</a></div>
-    <div class="simbar" id="simBar"><span id="simNote">색 = 보드 LED 색 (알림 중이면 빨강)</span></div>
+    <div class="simbar" id="simBar"></div>
   </div>
   <div class="meta"><div>센서 값<span class="s" id="status">방 스캔 불러오는 중…</span></div><div>부적절한 자세<span class="s" id="alertMeta">— / 3:00</span></div></div>
   <div class="warn" id="warn" role="alert" hidden></div>
@@ -197,16 +192,15 @@
     </div>
   </section>
   <section class="block rules" id="judge"><div><h2>자세 5가지를<br>방석 압력으로 가려요</h2></div>
-    <div class="vals"><div class="k">판정 기준값</div><div class="r"><span>자리 비움: 가장 큰 센서 &lt;</span><b id="jTop">—</b></div><div class="r"><span>왼다리 꼬기: 왼쪽 힘 비중 &lt;</span><b id="jLRl">—</b></div><div class="r"><span>오른다리 꼬기: 왼쪽 힘 비중 &gt;</span><b id="jLRr">—</b></div><div class="r"><span>걸터앉기: 앞쪽 힘 비중 &gt;</span><b id="jFB">—</b></div><div class="r"><span>자세 바뀜: 같은 판정이 이어진 시간 ≥</span><b id="jHold">—</b></div></div>
+    <div class="vals"><div class="k">판정 기준값 · 위에서부터 차례로</div><div class="r"><span>가장 센 센서가 <em id="jTop">—</em>보다 작으면</span><b>자리 비움</b></div><div class="r"><span>두 허벅지에 실린 힘 중 왼쪽이 <em id="jLRl">—</em>보다 작으면</span><b>왼다리 꼬기</b></div><div class="r"><span>두 허벅지에 실린 힘 중 왼쪽이 <em id="jLRr">—</em>보다 크면</span><b>오른다리 꼬기</b></div><div class="r"><span>방석 전체에 실린 힘 중 앞쪽(허벅지)이 <em id="jFB">—</em>보다 크면</span><b>걸터앉기</b></div><div class="r"><span>어디에도 안 걸리면</span><b>바른 자세</b></div><div class="r"><span>같은 판정이 <em id="jHold">—</em> 이어지면</span><b>자세 바뀜</b></div></div>
   </section>
   <section class="block member" id="alert"><div class="mcard"><span class="w">부적절한 자세 알림</span><b id="alertCard">— / 3:00</b></div>
     <div><h3 id="alertTitle">부적절한 자세가 3분 이어지면 알려요</h3>
       <div class="alertctl"><span>알림 시간</span><button class="btn line sm" data-mode="real">실제 3분</button><button class="btn line sm" data-mode="demo">시연 10초</button></div>
-      <div class="cta"><button id="askPerm" class="btn carbon lg" hidden>브라우저 알림 허용</button><a class="btn line lg simToggle" href="#view" data-label="시뮬레이션으로 해 보기 →">시뮬레이션으로 해 보기 →</a></div>
+      <div class="cta"><button id="askPerm" class="btn carbon lg" hidden>브라우저 알림 허용</button></div>
       <p id="alertPerm"></p></div>
   </section>
   <section class="block rules" id="check"><div><h2>센서가 빠졌는지<br>눌러서 확인해요</h2>
-      <p class="lead">안 누른 센서와 빠진 센서는 둘 다 0 가까이로 읽혀서, 앉은 값만으로는 가릴 수 없어요. 의자에서 일어나 점검을 시작하고 방석 네 곳을 손으로 하나씩 눌러 보세요.</p>
       <div class="cta"><button id="checkBtn" class="btn carbon lg">센서 점검 시작</button></div>
       <p id="checkState">점검 전</p></div>
     <div class="vals" id="checkList"><div class="k">점검을 시작한 때 값 → 누른 최고 값</div><div class="r"><span>1 왼 허벅지</span><b>—</b></div><div class="r"><span>2 오른 허벅지</span><b>—</b></div><div class="r"><span>3 왼 엉덩이</span><b>—</b></div><div class="r"><span>4 오른 엉덩이</span><b>—</b></div></div>
@@ -566,11 +560,10 @@ function setAlertMode(mode) {
 document.querySelector('.alertctl').onclick = e => { if (e.target.dataset.mode) setAlertMode(e.target.dataset.mode); };
 function showPermission() {   // 지원 안 함 · https/localhost 아님 · 허용 · 거부 · 아직 안 물어봄
   const set = (text, canAsk = false) => { $('alertPerm').textContent = text; $('askPerm').hidden = !canAsk; };
-  if (!('Notification' in window)) set('이 브라우저는 알림을 지원하지 않아 화면 경고만 떠요.');
-  else if (!window.isSecureContext) set('https나 localhost 주소에서만 브라우저 알림을 쓸 수 있어요. 지금은 화면 경고만 떠요.');
-  else if (Notification.permission === 'granted') set('브라우저 알림 허용됨. 창이 안 뜨면 윈도우 설정 → 시스템 → 알림에서 브라우저가 켜져 있는지 확인하세요.');
-  else if (Notification.permission === 'denied') set('브라우저 알림 거부됨 → 주소창 왼쪽 아이콘 → 알림 → 허용으로 바꾸고 새로고침하세요. 그 전까지는 화면 경고만 떠요.');
-  else set('브라우저 알림을 쓰려면 위 버튼을 눌러 허용하세요.', true);
+  if (!('Notification' in window) || !window.isSecureContext) set('브라우저 알림 없음 · 화면 경고만');
+  else if (Notification.permission === 'granted') set('');
+  else if (Notification.permission === 'denied') set('브라우저 알림 차단됨 · 화면 경고만');
+  else set('', true);                                  // 아직 안 물어봄 → 허용 버튼만
 }
 $('askPerm').onclick = async () => { await Notification.requestPermission(); showPermission(); };   // 버튼을 누른 순간에만 물을 수 있다
 setAlertMode(alertMode);
@@ -605,7 +598,7 @@ function showCheck(done) {
   const ok = i => check.max[i] - check.base[i] >= RISE_MIN;
   checkRows.forEach((b, i) => { b.textContent = `${check.base[i]} → ${check.max[i]} ${ok(i) ? '✓' : done ? '✗' : ''}`; b.className = ok(i) ? 'ok' : done ? 'bad' : ''; });
   const bad = SENSOR_NAMES.filter((_, i) => !ok(i));
-  if (!done) { $('checkState').textContent = `눌러 보세요 · ✓ ${4 - bad.length}/4 · 남은 시간 ${Math.ceil((check.until - Date.now()) / 1000)}초`; return; }
+  if (!done) { $('checkState').textContent = `✓ ${4 - bad.length}/4 · 남은 시간 ${Math.ceil((check.until - Date.now()) / 1000)}초`; return; }
   $('checkState').textContent = bad.length ? `${bad.join(' · ')}: 눌러도 안 올라옴 → 선이 빠졌거나 고장` : '4개 모두 눌림 ✓';
   check = null; $('checkBtn').disabled = false;
 }
@@ -616,7 +609,7 @@ function updateCheck() {                                 // 값이 올 때마다
   showCheck(allOk || Date.now() >= check.until);
 }
 $('checkBtn').onclick = () => {
-  if (!seat || Date.now() - lastAt > STALE_S * 1000) { $('checkState').textContent = '센서 값이 안 와요 → 보드 연결부터 확인하세요'; return; }
+  if (!seat || Date.now() - lastAt > STALE_S * 1000) { $('checkState').textContent = '센서 값이 안 와요'; return; }
   check = { base: [...seat], max: [...seat], until: Date.now() + CHECK_MS };
   $('checkBtn').disabled = true;
   showCheck(false);
@@ -667,8 +660,7 @@ function connect() {
   });
   c.on('connect', () => c.subscribe([topics.sensor, topics.posture], { qos: 0 }, err => {
     if (client !== c) return;
-    setConn(err ? '구독 실패 · 다시 연결하세요' : `연결됨 · ${b.label} · ${base}`, !err);
-    if (!err) $('postureState').textContent = '버튼이나 의자를 누르면 LED로 보냄';
+    setConn(err ? '구독 실패' : `연결됨 · ${b.label} · ${base}`, !err);
     if (!err) publishAlert(alertOn);   // 연결 · 재연결 때 지금 알림 상태로 맞춤 (전에 남은 빨강을 지움)
   }));
   c.on('message', (t, payload) => {   // 토픽별로 나눠 처리
@@ -694,8 +686,8 @@ function connect() {
   c.on('offline', () => { if (client === c) setConn('연결 끊김 · 자동 재연결 중', false); });
   c.on('error', e => {
     if (client !== c) return;
-    if (!KhuBroker.isAuthError(e)) { setConn('브로커 연결 오류 · 네트워크를 확인하세요', false); return; }
-    disconnect(false); setConn('인증 실패 · 사용자 이름 · 비밀번호를 확인하세요', false);
+    if (!KhuBroker.isAuthError(e)) { setConn('브로커 연결 오류', false); return; }
+    disconnect(false); setConn('인증 실패', false);
   });
 }
 $('connect').addEventListener('click', connect);
@@ -733,10 +725,9 @@ function setSimPreset(i) { simSeat = SIM_PRESETS.find(p => p.key === POSTURES[i]
 function showSim() {
   document.querySelectorAll('.simToggle').forEach(a => { a.textContent = simTimer ? '시뮬레이션 끄기' : a.dataset.label; });
   simBar.classList.toggle('sim', !!simTimer);
-  $('simNote').textContent = simTimer ? '누르면 그 자세의 1차 측정 평균값을 0.2초마다 넣어요 · 색 = 보드 LED 색' : '색 = 보드 LED 색 (알림 중이면 빨강)';
   if (!simTimer) simBtns.forEach(b => b.classList.remove('pick'));
   $('lastTopic').textContent = simTimer ? '시뮬레이션 · MQTT 없음' : '연결 전';
-  setConn(simTimer ? '시뮬레이션 중 · 보드 · 브로커 없이 이 페이지가 값을 만듦' : '연결 전', false);
+  setConn(simTimer ? '시뮬레이션 중' : '연결 전', false);
 }
 function startSim(i = 0) {
   disconnect(false);                                     // 보드 값과 섞이지 않게 MQTT는 끊는다 (확정 자세 · 알림 시간도 지움)
