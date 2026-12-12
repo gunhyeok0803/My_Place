@@ -207,7 +207,7 @@
       <p id="alertPerm"></p></div>
   </section>
   <section class="block rules" id="check"><div><h2>센서가 빠졌는지<br>눌러서 확인해요</h2>
-      <p class="lead">안 누른 센서와 빠진 센서는 둘 다 0으로 읽혀서, 앉은 값만으로는 가릴 수 없어요. 의자에서 일어나 점검을 시작하고 방석 네 곳을 손으로 하나씩 눌러 보세요.</p>
+      <p class="lead">안 누른 센서와 빠진 센서는 둘 다 0 가까이로 읽혀서, 앉은 값만으로는 가릴 수 없어요. 의자에서 일어나 점검을 시작하고 방석 네 곳을 손으로 하나씩 눌러 보세요.</p>
       <div class="cta"><button id="checkBtn" class="btn carbon lg">센서 점검 시작</button></div>
       <p id="checkState">점검 전</p></div>
     <div class="vals" id="checkList"><div class="k">점검을 시작한 때 값 → 누른 최고 값</div><div class="r"><span>1 왼 허벅지</span><b>—</b></div><div class="r"><span>2 오른 허벅지</span><b>—</b></div><div class="r"><span>3 왼 엉덩이</span><b>—</b></div><div class="r"><span>4 오른 엉덩이</span><b>—</b></div></div>
@@ -418,7 +418,7 @@ function parseSeat(raw) {
     return { seat: d.seat.map(v => Math.max(0, Math.min(4095, Math.round(v)))), t: Number.isFinite(d.t) ? d.t : null };
   } catch { return null; }
 }
-// 칸 ③ 자세 판정 v3 (비율 규칙): 기준값은 1차 회차 평균 범위 사이 가운데로 만들고, 처음 보는 2 · 3차로 시험했다.
+// 칸 ③ 자세 판정 v3 (비율 규칙): 기준값은 1차 회차 평균 범위 사이 가운데로 만들고, 2 · 3차로 시험했다.
 // learning/04-recording-distribution/check_ratio.py · judgment-viz.html이 이 줄의 숫자를 그대로 읽어 오판을 센다.
 // 다리 꼬기는 왼 · 오른을 따로 판정한다 (12/6 사용자 결정: 자세 목록 · 기록 · 채점 · LED · 알림 모두 왼 · 오른 고정).
 const JUDGE = { top: 2304, lrLow: 0.362, lrHigh: 0.608, fb: 0.658 };
@@ -584,7 +584,7 @@ function setConn(text, live) {
   $('sensorPill').innerHTML = simTimer ? '<i style="background:#0A84FF"></i>시뮬레이션 중'
     : `<i style="background:${live ? '#30D158' : '#6E6E73'}"></i>${live ? 'MQTT 연결됨' : '센서 연결 전'}`;
 }
-// 센서 점검 (12/10 칸 ⑤, 사용자 결정 "점검 버튼"): 안 누른 센서와 빠진 센서는 회로상 둘 다 0이라 판정으로는 못 가린다
+// 센서 점검 (12/10 칸 ⑤, 사용자 결정 "점검 버튼"): 안 누른 센서와 빠진 센서는 둘 다 0 가까이라 판정으로는 못 가린다
 // (12/8 평소 기록: 오른다리 꼬기 66초 동안 오른 허벅지 0, 나머지 셋은 세게 눌림). 그래서 사람이 하나씩 눌러 본다:
 // 시작할 때 값보다 RISE_MIN 넘게 오르면 ✓, CHECK_MS 안에 안 오르면 ✗ (선이 빠졌거나 고장). 판정 · 알림은 건드리지 않는다.
 const CHECK_MS = 30 * 1000;

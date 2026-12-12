@@ -126,26 +126,6 @@
   </section>
 
   <section class="block">
-    <h2>눌리는 힘이<br>전체로 약해지면</h2>
-    <p class="lead">센서 4개에 같은 배율을 곱해 다시 판정했어요. 앉는 힘 · 옷 · 받침이 달라 값이 전부 줄어드는 경우예요.</p>
-    <div class="step">
-      <div>
-        <div class="k">배율 × 1 = 기록 그대로</div>
-        <h3>비율은 4개가 같이 줄어도 그대로라 v3가 덜 흔들려요</h3>
-        <p>다만 자리 비움은 원래 값(가장 큰 센서)으로 가려서, 많이 약해지면 v3도 앉은 자세를 자리 비움으로 봐요.</p>
-        <b class="v" id="robustNote">—</b>
-      </div>
-      <div>
-        <div class="legend" style="margin-top:0">
-          <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#fc5f2b" stroke-width="2"/></svg>v3 비율 규칙 (지금 트윈)</span>
-          <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="#71717a" stroke-width="2" stroke-dasharray="4 3"/></svg>v1 원래 값 규칙 (12/6까지)</span>
-        </div>
-        <div class="chart" id="robustChart"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block">
     <div class="between">
       <div><h2>센서 4개<br>시간 그래프</h2>
         <p class="lead">회차(30초)를 기록한 순서대로 이어 붙였어요. 점선은 자리 비움 기준값이에요.</p></div>
@@ -397,37 +377,6 @@ function drawSteps() {
   }));
 }
 
-// ── 3. 배율 시험: Plot.lineY + Plot.tip(pointerX) (공식 tip 예제) ──
-function drawRobust() {
-  const rows = rowsOf(shown()), data = [];
-  for (let k = 0.5; k <= 1.3001; k += 0.05) {
-    const kk = Math.round(k * 100) / 100;
-    const scaled = rows.map(r => ({ ...r, s: r.v.map(x => Math.min(4095, Math.round(x * kk))) }));
-    const w3 = check(scaled, r => judge3(r.s)).wrong, w1 = check(scaled, r => judge1(r.s)).wrong;
-    data.push({ k: kk, rule: 'v3', wrong: w3, p: w3 / rows.length * 100 }, { k: kk, rule: 'v1', wrong: w1, p: w1 / rows.length * 100 });
-  }
-  const at = k => Object.fromEntries(data.filter(d => d.k === k).map(d => [d.rule, d]));
-  const ks = [...new Set(data.map(d => d.k))];
-  const kMax = ks.reduce((a, k) => Math.abs(at(k).v1.p - at(k).v3.p) > Math.abs(at(a).v1.p - at(a).v3.p) ? k : a, ks[0]);   // 이름표는 두 선이 가장 벌어진 곳에
-  const e = at(0.7);
-  $('robustNote').textContent = `× 0.7에서 v3 ${pct(e.v3.wrong, rows.length)} · v1 ${pct(e.v1.wrong, rows.length)}`;
-  const el = $('robustChart');
-  el.replaceChildren(Plot.plot({
-    width: width(el), height: 310, marginTop: 16, marginBottom: 42, marginLeft: 44, style: STYLE,
-    x: { label: '배율 (센서 4개에 곱함) →', labelOffset: 36, tickFormat: d => `×${d}`, grid: true },
-    y: { label: '↑ 오판 (%)', domain: [0, 100], grid: true },
-    marks: [
-      Plot.ruleX([1], { stroke: C.ash }),
-      Plot.lineY(data.filter(d => d.rule === 'v1'), { x: 'k', y: 'p', stroke: C.zinc, strokeWidth: 2, strokeDasharray: '4 3' }),
-      Plot.lineY(data.filter(d => d.rule === 'v3'), { x: 'k', y: 'p', stroke: C.coral, strokeWidth: 2 }),
-      Plot.dot(data, { x: 'k', y: 'p', r: 4, fill: d => d.rule === 'v3' ? C.coral : C.zinc, stroke: C.white, strokeWidth: 1.5 }),
-      Plot.text([at(kMax).v1], { x: 'k', y: 'p', text: () => 'v1 원래 값', dx: 8, dy: -12, textAnchor: 'start', fontSize: 12, fill: C.carbon }),
-      Plot.text([at(ks[Math.max(0, ks.indexOf(kMax) - 1)]).v3], { x: 'k', y: 'p', text: () => 'v3 비율', dx: 8, textAnchor: 'start', fontSize: 12, fill: C.carbon }),
-      Plot.tip(data, Plot.pointerX({ x: 'k', y: 'p', title: d => `×${d.k} · ${d.rule === 'v3' ? 'v3 비율' : 'v1 원래 값'}\n오판 ${d.wrong}개 (${d.p.toFixed(1)}%)` })),
-    ],
-  }));
-}
-
 // ── 4. 시간 그래프: fy = 센서 4개 (공식 facet 예제), 자세가 바뀌는 구간은 띠로 ──
 function drawTs() {
   const day = loaded().find(d => d.key === tsDay) || loaded()[0];
@@ -474,7 +423,7 @@ function drawPills() {
     + loaded().map(d => `<button data-day="${d.key}" class="${!all && sel.has(d.key) ? 'on' : ''}">${d.name}</button>`).join('');
   $('tsPills').innerHTML = loaded().map(d => `<button data-day="${d.key}" class="${d.key === tsDay ? 'on' : ''}">${d.name}</button>`).join('');
 }
-function render() { drawPills(); drawLegend(); drawMap(); drawSteps(); drawRobust(); }
+function render() { drawPills(); drawLegend(); drawMap(); drawSteps(); }
 
 async function main() {
   try {   // 트윈의 기준값 한 줄을 읽는다 (숫자를 한 곳에서만 고치려고)
