@@ -38,8 +38,8 @@
   /* 트윈 (첫 화면) */
   .view { position: relative; margin: 0 8px; height: calc(100dvh - 48px); min-height: 560px; border-radius: var(--radius-cards); overflow: hidden; background: var(--color-carbon-black); color: var(--color-paper-white); }
   .view canvas { display: block; width: 100%; height: 100%; }
-  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 24, 27, .86) 0%, rgba(24, 24, 27, .6) 34%, rgba(24, 24, 27, 0) 58%), linear-gradient(0deg, rgba(24, 24, 27, .75) 0%, rgba(24, 24, 27, 0) 26%), linear-gradient(180deg, rgba(24, 24, 27, .6) 0%, rgba(24, 24, 27, 0) 16%); }
-  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); display: flex; align-items: center; justify-content: center; padding: 12px 19px; z-index: 2; }   /* 12/12 사용자: 제목 뒤 검은 바 뺌 → 위쪽은 scrim으로 어둡게 */
+  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 24, 27, .86) 0%, rgba(24, 24, 27, .6) 34%, rgba(24, 24, 27, 0) 58%), linear-gradient(0deg, rgba(24, 24, 27, .75) 0%, rgba(24, 24, 27, 0) 26%); }
+  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; background: var(--gradient-coral-glow); border-radius: var(--radius-navbar); padding: 12px 32px; z-index: 2; }   /* 사용자: 검은 바 → 알림 카드와 같은 주황 그라데이션, 길이는 제목에 맞게 */
   .nav .mark { font-size: 15px; font-weight: 700; letter-spacing: -.009em; white-space: nowrap; }
   .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-buttons); font-size: var(--text-body); letter-spacing: -.009em; white-space: nowrap; }
   .btn.white { background: var(--color-paper-white); color: var(--color-carbon-black); }
