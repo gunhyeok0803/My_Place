@@ -38,8 +38,8 @@
   /* 트윈 (첫 화면) */
   .view { position: relative; margin: 0 8px; height: calc(100dvh - 48px); min-height: 560px; border-radius: var(--radius-cards); overflow: hidden; background: var(--color-carbon-black); color: var(--color-paper-white); }
   .view canvas { display: block; width: 100%; height: 100%; }
-  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 24, 27, .86) 0%, rgba(24, 24, 27, .6) 34%, rgba(24, 24, 27, 0) 58%), linear-gradient(0deg, rgba(24, 24, 27, .75) 0%, rgba(24, 24, 27, 0) 26%); }
-  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); display: flex; align-items: center; justify-content: center; background: var(--color-carbon-black); border-radius: var(--radius-navbar); padding: 12px 19px; z-index: 2; }
+  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(24, 24, 27, .86) 0%, rgba(24, 24, 27, .6) 34%, rgba(24, 24, 27, 0) 58%), linear-gradient(0deg, rgba(24, 24, 27, .75) 0%, rgba(24, 24, 27, 0) 26%), linear-gradient(180deg, rgba(24, 24, 27, .6) 0%, rgba(24, 24, 27, 0) 16%); }
+  .nav { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); display: flex; align-items: center; justify-content: center; padding: 12px 19px; z-index: 2; }   /* 12/12 사용자: 제목 뒤 검은 바 뺌 → 위쪽은 scrim으로 어둡게 */
   .nav .mark { font-size: 15px; font-weight: 700; letter-spacing: -.009em; white-space: nowrap; }
   .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-buttons); font-size: var(--text-body); letter-spacing: -.009em; white-space: nowrap; }
   .btn.white { background: var(--color-paper-white); color: var(--color-carbon-black); }
@@ -57,7 +57,7 @@
   .simbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: auto; }
   .simbar button { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-buttons); background: rgba(255, 255, 255, .12); color: var(--color-paper-white); cursor: default; }
   .simbar.sim button { cursor: pointer; }
-  .simbar button.pick { box-shadow: inset 0 0 0 1.5px var(--color-paper-white); }   /* 시뮬레이션에서 고른 값 (확정 전) */
+  .simbar button.pick:not(.lit) { box-shadow: inset 0 0 0 1.5px var(--color-paper-white); }   /* 시뮬레이션에서 고른 값, 그 자세로 확정되기 전까지만 */
   .badge { position: absolute; visibility: hidden; pointer-events: none; }
   .val { position: absolute; transform: translate(-50%, -50%); background: rgba(24, 24, 27, .72); border-radius: var(--radius-pills); padding: 3px 8px; color: var(--color-paper-white); font-family: var(--font-nb-international-mono-pro); font-size: var(--text-caption); letter-spacing: -.006em; line-height: 1.5; display: none; pointer-events: none; }
   .meta { position: absolute; left: 40px; bottom: 28px; display: flex; pointer-events: none; }
@@ -477,6 +477,7 @@ function showLed() {
   const c = alertOn ? '#FF3B30' : POSTURES[postureIdx]?.color;
   simBtns.forEach((b, i) => {
     const lit = i === postureIdx;
+    b.classList.toggle('lit', lit);
     b.style.background = lit ? c : '';
     b.style.color = lit ? (DARK_TEXT.includes(c) ? 'var(--color-carbon-black)' : 'var(--color-paper-white)') : '';
     b.style.outline = lit && !alertOn && POSTURES[i].key === 'empty' ? '1px solid rgba(255, 255, 255, .6)' : '';   // 꺼진 LED는 테두리만
